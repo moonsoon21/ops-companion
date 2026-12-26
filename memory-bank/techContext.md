@@ -22,25 +22,46 @@ own local server. Build strictly against the synthetic pack in `public/unit-data
 
 ## Current Environment State (verified 2026-12-26)
 
-- **Node.js / npm / npx / pnpm / yarn: NOT INSTALLED** on this machine
-  (`node: MISSING`, `npm: MISSING`; apt suggests `sudo apt install nodejs npm`).
-- `python3` **is** available (`/usr/bin/python3`) with Pillow — used by
-  `public/unit-data/demo.py` to regenerate the synthetic pack.
-- No `package.json`, `vite.config.*`, `tsconfig.json`, `index.html`, or `src/` exist yet.
-- Git: single commit `45235c1 chore: initial spec, rules, mockups, and synthetic demo pack`
-  on branch `main`; working tree clean.
+- **Node `v26.15.1` / npm `11.21.3`** — installed via **nvm** (`~/.nvm`), satisfying the
+  project's `vite 8` requirement (`^20.19.0 || >=22.12.0`).
+- `python3` (`/usr/bin/python3`) with **Pillow 10.2.0** — used by `scripts/demo.py` and
+  `scripts/make_icons.py`.
+- **Firefox 162** is installed (`/usr/bin/firefox`) — used for headless screenshot/overflow
+  checks at 393×852 and 412×915. No Playwright/Selenium/geckodriver is installed.
+- Project scaffolded in Phase 1A: `package.json`, `vite.config.ts`, `tsconfig*.json`,
+  `index.html`, `src/`, `scripts/`, `public/icons/`.
 
-⇒ **Blocking prerequisite for Phase 1 coding:** a Node LTS toolchain must be installed
-(`sudo apt install nodejs npm`, or nvm) before `npm create vite@latest` / `npm install` /
-`npm run dev` can be executed.
+### Installed versions (Phase 1A lockfile)
 
-## Dev / Build / Test Commands (planned)
+| Package | Version | Package | Version |
+|---|---|---|---|
+| `react` / `react-dom` | 19.3.1 | `vite` | 8.4.6 |
+| `leaflet` | 1.9.4 | `@vitejs/plugin-react` | 6.4.0 |
+| `lucide-react` | 1.96.0 | `vite-plugin-pwa` | 2.0.0 |
+| `typescript` | 7.1.2 | `@types/leaflet` | 1.9.23 |
+| `@types/react` | 19.3.4 | `@types/react-dom` | 19.3.0 |
+| `@types/node` | 26.6.12 | | |
+
+Not installed on purpose: Dexie (Phase 1C), Three.js (Phase 2), Tailwind (CSS custom properties
+chosen), any font package, any test runner.
+
+### Styling / font decision
+
+- Hand-written CSS custom properties in `src/styles/tokens.css` (+ `base.css`, `viewer.css`);
+  night is the default, `[data-theme='day']` is a high-contrast sunlight palette.
+- **System font stack** (`system-ui, -apple-system, 'Segoe UI', Roboto, …`) → Roboto on
+  Android, zero font files, zero requests. A self-hosted `.woff2` can be added later if a
+  branded face is wanted (needs a licensing decision).
+
+## Dev / Build / Test Commands
 
 ```bash
-npm install              # after scaffolding
-npm run dev -- --host    # Vite dev server, reachable from phone on same LAN
-npm run build            # production build (also runs Workbox generateSW)
-npm run preview          # serve dist/ for PWA verification
+npm install                          # install the locked dependency set
+npm run dev -- --host                # Vite dev server, reachable from phone on same LAN
+npm run build                        # tsc -b && vite build (also runs Workbox generateSW)
+npm run preview                      # serve dist/ for PWA + service-worker verification
+npm run verify:urls                  # zero-external-URL gate (index.html, src/, dist/)
+python3 scripts/make_icons.py        # regenerate public/icons/*.png (Pillow only)
 ```
 
 ### Android test procedure
@@ -64,13 +85,15 @@ npm run preview          # serve dist/ for PWA verification
 - `interlocks.json` — 2 entries (`I-1040` voting `1oo1`, `I-2010` voting `2oo3`).
 - `legend.json` — `fluids` (P/HC/SW/CW/BD/CD), `insulation` (IH/IS/IT), `isaPrefixes`
   (PT, PI, PV, LT, LV, TI, UV, PSV).
-- `drawings/` — 3 PNGs, each 4000×2800, ~76–92 KB (synthetic, grid + boxes + labeled pins).
-- `models/` — **empty**; `models/unit-dummy.glb` referenced by manifest is missing
-  (Phase 2 will generate it).
-- `demo.py` — generator for all of the above (rewrites JSON, then draws the PNGs).
-
-Note: `demo.py` lives inside `public/` and will be served/copied into `dist/` unless moved or
-excluded; it also hardcodes `Path.home() / "Desktop/Ops-companion/public/unit-data"`.
+- `drawings/` — 3 PNGs, each 4000×2800, ~76–92 KB (synthetic grid + boxes + **pre-drawn orange
+  markers and small labels at each tag's normalized coordinates** — Leaflet pins land exactly
+  on those drawn markers). Runtime-cached only, never precached.
+- `models/` — **empty** (not even tracked by git); `models/unit-dummy.glb` referenced by
+  manifest is missing (Phase 2 will generate it). The 3D tab is a placeholder that reads
+  `manifest.model3d` and never attempts to load the file.
+- `scripts/demo.py` — generator for all of the above (rewrites JSON, then draws the PNGs). Lives
+  outside `public/` so it never ships in `dist/`; it still hardcodes
+  `Path.home() / "Desktop/Ops-companion/public/unit-data"` (cosmetic cleanup pending).
 
 ## Schema Reference (synthetic fixtures — synthetic only)
 

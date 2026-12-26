@@ -1,0 +1,363 @@
+/* ---------- Drawing tab ---------- */
+
+.drawing-tab {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.drawing-tab__toolbar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg);
+}
+
+.sheet-picker-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.sheet-picker-button__label {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.drawing-tab__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Static, clearly non-interactive lock badge (the real toggle lands in 1B). */
+.pin-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+/* ---------- Viewer ---------- */
+
+.viewer {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  background: var(--canvas);
+}
+
+.viewer__map {
+  position: absolute;
+  inset: 0;
+  background: var(--canvas);
+}
+
+.leaflet-container {
+  background: var(--canvas);
+  font-family: var(--font-ui);
+}
+
+/* Invert Sheet: scoped to the drawing <img> only — pins, labels, badges and
+   controls live in other panes and are never filtered. */
+.leaflet-image-layer.sheet-image--inverted {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.viewer__status {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.viewer__status--error {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.viewer__controls {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 700;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.viewer-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-control);
+  color: var(--text);
+}
+
+.viewer-control:active {
+  background: var(--surface-3);
+}
+
+/* ---------- Pins (read-only) ---------- */
+
+/* Zero-size container anchored on the latlng: the dot is centred on the anchor
+   and the label pill floats above it. */
+.tag-pin {
+  position: relative;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.tag-pin__dot {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--pin-ring);
+  border-radius: 50%;
+  background: var(--pin-fill);
+  box-shadow: 0 0 0 4px var(--pin-halo);
+}
+
+.tag-pin__label {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--pin-label-bg);
+  color: var(--pin-label-text);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* Declutter: at full-sheet fit only the dots show; labels appear once zoomed
+   in past fit + 1.5 steps (DrawingViewer sets data-pin-labels). */
+.viewer__map[data-pin-labels='off'] .tag-pin__label {
+  display: none;
+}
+
+/* ---------- Sheet picker ---------- */
+
+.sheet-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--tap);
+  margin-bottom: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.sheet-filter input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--text);
+  outline: none;
+}
+
+.sheet-group + .sheet-group {
+  margin-top: 8px;
+}
+
+.sheet-group__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.sheet-group__chevron {
+  transition: transform 140ms ease;
+}
+
+.sheet-group__chevron.is-collapsed {
+  transform: rotate(-90deg);
+}
+
+.sheet-group__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sheet-group__count {
+  flex: none;
+  opacity: 0.8;
+}
+
+.sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sheet-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  text-align: left;
+}
+
+.sheet-item.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.sheet-item__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sheet-item__id {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.sheet-item__title {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Legend ---------- */
+
+.legend-section + .legend-section {
+  margin-top: 18px;
+}
+
+.legend-section__title {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.legend-section__hint {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.legend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.legend-code {
+  flex: none;
+  min-width: 46px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.legend-meaning {
+  min-width: 0;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-group__chevron {
+    transition: none;
+  }
+}
+

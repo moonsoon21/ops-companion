@@ -63,10 +63,12 @@ public/unit-data/
 ├── tags.json           # array of tag records (equipment/instrument/valve/PSV/interlock)
 ├── interlocks.json     # id, trigger, voting, actions[], sourceSheet
 ├── legend.json         # fluids, insulation (IH/IS/IT), isaPrefixes
-├── drawings/*.png      # synthetic sheets, 4000x2800
-├── models/*.glb        # low-poly blockout, Y-up, 1 unit = 1 m, named meshes
-└── demo.py             # generator script that (re)writes the pack above
+├── drawings/*.png      # synthetic sheets, 4000x2800 (runtime-cached, never precached)
+└── models/*.glb        # low-poly blockout (Phase 2; directory is empty today — handle missing)
 ```
+
+The generator that (re)writes the pack lives at `scripts/demo.py` — outside `public/`, so it is
+never copied into the build output.
 
 The app must never hardcode unit-specific tag IDs; it builds strictly from these files so a
 different `unit-data/` folder can be swapped in.

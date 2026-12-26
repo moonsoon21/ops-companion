@@ -1,70 +1,77 @@
 # Active Context — Ops Companion
 
-_Updated: 2026-12-26_
+_Updated: 2026-12-26 (Phase 1A complete)_
 
 ## Current Focus
 
-**Memory Bank initialization just completed.** The repo is at Phase 0 → Phase 1 boundary:
-all documentation and synthetic data are in place, but the Vite/React project has not been
-scaffolded yet. The immediate next move is toolchain setup, then scaffolding.
+**Phase 1A is built, verified and documented.** The app is a scaffolded Vite 8 + React 19 +
+TypeScript 7 PWA with a two-tier Workbox cache, true-dark default shell, 4-tab bottom nav, and a
+single Leaflet `L.CRS.Simple` viewer for P&ID + PLOT with read-only active tag pins, zoom/fit/
+reset, Invert Sheet, grouped Sheet Picker, Legend/Line Decoder, and 3D/ASSETS placeholders.
+Next up: **Phase 1B** (fuzzy search, equipment card, interlocks, locked pin/edit mode,
+sheet jumps, ASSETS directory).
 
 ## Recent Changes (this session)
 
-- Created `memory-bank/` with the six core files:
-  `projectbrief.md`, `productContext.md`, `systemPatterns.md`, `techContext.md`,
-  `activeContext.md`, `progress.md`.
-- Inspected and cross-referenced: `SPEC.md` (v2), all `.clinerules/*.md`,
-  `.clinerules/hooks/PreToolUse`, `.clineignore`, `.gitignore`, `design/*.jpeg`,
-  and the whole `public/unit-data/` pack (`manifest.json`, `tags.json`, `interlocks.json`,
-  `legend.json`, `demo.py`, 3 drawings).
-- Verified environment gaps: **node/npm/npx/pnpm/yarn all absent**; `python3` present.
-- Confirmed repo has no `package.json`, `vite.config.*`, `tsconfig.json`, `index.html`,
-  or `src/`; git tree clean at commit `45235c1` on `main`.
+- Scaffolded the project by hand (no interactive `npm create`): `package.json`, `vite.config.ts`,
+  `tsconfig.json` + `tsconfig.app.json` + `tsconfig.node.json`, `index.html`, `src/`.
+- Installed the locked stack only: react 19.3.1, leaflet 1.9.4, lucide-react 1.96.0,
+  vite 8.4.6, @vitejs/plugin-react 6.4.0, vite-plugin-pwa 2.0.0, typescript 7.1.2, @types/*.
+- Built the shell: `TopBar` (unit badge, online dot, Day/Night toggle, Settings stub, search stub,
+  `BookOpen` Legend/Line Decoder button), `BottomNav` (P&ID · 3D · PLOT · ASSETS), theme tokens.
+- Built the viewer: `DrawingTab` + `DrawingViewer` (single map, one active `L.imageOverlay` at a
+  time), `ViewerControls`, `InvertToggle`, `SheetPickerSheet`, `LegendSheet`,
+  `SettingsStubSheet`, `ThreeDPlaceholder`, `AssetsPlaceholder`.
+- Generated local PWA icons with `scripts/make_icons.py` (Pillow, zero downloads).
+- Added `scripts/check-no-external-urls.mjs` (`npm run verify:urls`) with an **exact-string**
+  allowlist (7 pinned URLs, all namespaces/third-party message text — no domain wildcards).
+- Updated `SPEC.md` + memory bank to `.jpeg` mockup filenames and `scripts/demo.py`.
 
-## Decisions Made (carried in from spec/rules)
+## Decisions Made (confirmed by the user)
 
-- Persist 2D positions as normalized `[0.0–1.0]` top-left-origin coords only — never pixels.
-- Invert Sheet filter is scoped to the drawing image layer only.
-- Pin/Edit mode is gated behind one explicit lock toggle.
-- User data (notes, photos, custom tags, overrides, watch-list) goes to IndexedDB only;
-  JSON in `public/unit-data/` is read-only reference data.
-- Search never auto-jumps; it renders a scrollable list, defaulting to `status === "active"`.
-- `3D` is a graceful placeholder until Phase 2; `PLOT` reuses the PID viewer and also
-  degrades gracefully.
-- Zero-CDN: no external fonts/icons/CDNs/telemetry anywhere.
+- **IndexedDB: Dexie**, adopted in Phase 1C (not installed yet).
+- **Styling: hand-written CSS custom properties**, no Tailwind.
+- **Node via nvm** (`v26.15.1`, npm `11.21.3`).
+- **`demo.py` lives in `scripts/`**, never shipped in `dist/`.
+- **`tags.json` schema stays as-is for 1A**; optional v2 fields (`verificationStatus`,
+  `parentTag`, `quickChecks`, `typicalRefs`, `section`) modelled as optional/absent-safe.
+- **`design/mockup-*.jpeg` is the layout source of truth** (`.png` references corrected).
+- **Missing `models/unit-dummy.glb` is expected**: never precached, never fetched; the 3D tab
+  states the expected model and stays a placeholder.
+- Theme toggle is **session-only** in 1A (no `localStorage`); persistence moves into the Dexie
+  `settings` table in 1C. Dark is always the cold-boot default.
+- `PIN MODE: LOCKED` badge is **static and non-interactive** (`aria-disabled`, `cursor: default`);
+  the real lock toggle is 1B.
+- Search bar is a **visual stub** (`aria-disabled`); the mockup's sliders slot became the Legend
+  / Line Decoder button (`BookOpen`) instead of a dead control. Mic icon dropped (not in spec).
+- Android Back overlay stack deferred to 1B/1C (only sheets/legend/stub modals exist in 1A).
+- **Pin declutter** (added during verification): labels hide below `fitZoom + 1.5` because
+  clustered pins (PT-104/PI-104, P-101A/B) stacked pills at full-sheet fit.
+- **Zoom buttons are non-animated** (`setZoom(..., {animate:false})`) because Leaflet's
+  `_tryAnimatedZoom` drops zoom requests while a zoom animation is running (lost fast taps).
+- **Reset** = fit the sheet **and** turn Invert Sheet off; **Fit** = fit only.
 
-## Next Concrete Steps
+## Next Concrete Steps (Phase 1B)
 
-1. **Install Node.js + npm** (e.g. `sudo apt install nodejs npm`, or nvm) — hard blocker.
-2. Scaffold the project at repo root: Vite + React + TypeScript, then add `leaflet`,
-   `dexie` (or `idb`), `lucide-react`, `vite-plugin-pwa`, plus Tailwind or a local CSS
-   custom-property theme with `#0B0F14` background and a dark-default palette.
-3. Create `src/types/` mirroring the 21-key tag schema, interlock, legend, and manifest
-   (see `techContext.md` → Schema Reference).
-4. Build the data loader + `normalize()` search index; validate against the fixture matrix
-   (`104` → PT-104/PV-104/PI-104, `I-2010` letter-I, `TI-105` `"HOLD"`, `P-009A` with no sheets).
-5. Build the shell (top bar + 4 tabs) and the Leaflet PID viewer with pins + Invert Sheet.
-6. Add Equipment Card bottom sheet, then IndexedDB notes/photos, then PWA caching + backup.
-7. Defer Three.js to Phase 2 and generate `models/unit-dummy.glb` at that time.
-
-## Open Questions to Confirm with the User
-
-1. **Storage library**: `Dexie` or `idb`? (Spec allows either; pick one before `src/db/` exists.)
-2. **Styling**: Tailwind CSS or hand-written local CSS custom properties?
-3. **Node toolchain**: system package (`apt`) or version manager (nvm)? Also confirm the target
-   Node LTS version so the Memory Bank records it.
-4. **`demo.py` placement**: move it out of `public/unit-data/` (e.g. `scripts/`) so it isn't
-   shipped in the build output, and de-hardcode its `~/Desktop/...` path?
-5. **Extra fixture fields**: should `demo.py` be extended with `verificationStatus`,
-   `quickChecks`, `parentTag`, and FR keywords so the optional card sections can be exercised?
-6. **Mockup source of truth**: `design/mockup-*.jpeg` are the only mockups present — confirm
-   they are the layout reference (spec text cites `.png` names).
+1. `normalize()` search index + fuzzy search drawer over `tag`, `altTags`, `loop`, `lineNumber`,
+   `description`, `service`, `interlocks`, bilingual `keywords`; default `status === "active"`,
+   visible inactive/dismantled toggle; result list never auto-jumps.
+2. 3-Second Equipment Card bottom sheet (copy tag, status/verification badges, fail action,
+   hazards, ranges + `LL/L/H/HH` with `"HOLD"` handling, isolation/LOTO, linked interlocks,
+   sheet jump, `sourceRev` + safety footer).
+3. Interlock sheet from `interlocks.json` (Cause → Voting → Actions).
+4. Off-page jump navigation + multi-sheet picker per tag.
+5. Locked Pin/Edit mode: unlock toggle, drop/move pins (normalized coords), Undo Last Move,
+   Copy Coords, mark `field-verified` / `modified-in-field`.
+6. ASSETS directory grouped by `location.area` with filter chips; Recent & Pinned strip.
+7. Android Back overlay stack (`history.pushState`) in the required order.
 
 ## Working Notes for the Next Session
 
-- Read all six `memory-bank/` files first, then `SPEC.md` if verifying detail.
-- Do not touch `.clineignore`-matched paths; the PreToolUse hook will block them.
-- `public/unit-data/demo.py` rewrites the JSON + PNGs from a fixed absolute path — treat it as
-  the authoring tool for the synthetic pack, not runtime code.
-- Sheet sizes are 4000×2800 in `manifest.json`; Leaflet bounds must derive from those values.
-- `manifest.sheets[].type` (`pid` | `plot`) is the only selector distinguishing P&ID vs PLOT tabs.
+- Read all six `memory-bank/` files first; `phase-1a.md` has the file map and verification log.
+- Never touch `.clineignore`-matched paths (PreToolUse hook blocks them).
+- Sheets are 4000×2800 in `manifest.json`; bounds always derive from `sheet.width/height`.
+- `manifest.sheets[].type` (`pid` | `plot`) is the only selector distinguishing P&ID vs PLOT.
+- `PIN MODE: LOCKED` badge and the search stub are the only intentional non-interactive controls.
+- Keep precache sources disjoint (icons come from `includeManifestIcons`, apple-touch-icon from
+  `includeAssets`) — see `systemPatterns.md` §7 before touching `vite.config.ts`.

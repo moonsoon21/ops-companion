@@ -1,8 +1,9 @@
 # System Patterns — Ops Companion
 
-> Status note: this file describes the **target** architecture agreed in `SPEC.md` and
-> `.clinerules/`. No application source exists yet (see `progress.md`). Update this file as the
-> code lands and real paths appear.
+> Status note: the **Phase 1A** scaffold now exists (`index.html`, `vite.config.ts`, `src/`,
+> `scripts/`). Sections 1, 2, 7 and 9 below describe shipped code; sections 3–6, 8 are still
+> target patterns for Phases 1B/1C/2. See `phase-1a.md` for the concrete file map and
+> verification log.
 
 ## Layered Architecture
 
@@ -35,12 +36,24 @@ src/components/pid/   src/components/   src/components/  src/components/ (shell)
   width/height with a **top-left origin** — matches `manifest.coordinateSystem.pid2d`
   (`normalized-0-to-1-top-left-origin`).
 - Leaflet `L.CRS.Simple` is configured so image pixels map to `[[0,0],[height,width]]`;
-  helpers convert `norm → latlng` and back. Screen/device pixel values are never persisted,
-  so a sheet re-render at any zoom or DPI resolves the same pin.
+  helpers in `src/lib/coords.ts` (`sheetBounds`, `normToLatLng`, `latLngToNorm`) convert
+  `norm → latlng` and back: `lat = (1 - y) * height`, `lng = x * width`. Screen/device pixel
+  values are never persisted, so a sheet re-render at any zoom or DPI resolves the same pin.
+- Pin coordinates are read from the `sheets[]` entry whose `sheetId` matches the active sheet
+  (`src/lib/pins.ts`) — never `sheets[0]`, because tags can sit on several sheets.
 
 ### 2. Invert Sheet is CSS, scoped to the image layer only
 - Toggle applies `filter: invert(1) hue-rotate(180deg)` **only** to the drawing image layer
-  inside the Leaflet pane — never to pins, badges, or labels.
+  (`.leaflet-image-layer.sheet-image--inverted`, toggled on `imageOverlay.getElement()`) —
+  never to pins, badges, or labels. The class survives sheet switches because the overlay-swap
+  effect re-applies it from a ref.
+- **Pin declutter:** `L.divIcon` pins are zero-size containers anchored on the latlng (dot
+  centred on the anchor, label pill floating above it). `data-pin-labels="off|on"` on the map
+  container hides labels below `fitZoom + 1.5` so clustered tags don't stack pills at
+  full-sheet fit.
+- **Zoom controls are non-animated** (`setZoom(..., { animate: false })`): Leaflet's
+  `_tryAnimatedZoom` silently drops zoom requests while a zoom animation is in flight, which
+  would lose fast thumb taps. `Fit` fits the sheet; `Reset` fits **and** turns Invert Sheet off.
 
 ### 3. Locked Pin/Edit mode
 - One explicit `Locked → Unlocked` toggle gates all map mutation (drop/move pin, create custom
@@ -67,10 +80,22 @@ src/components/pid/   src/components/   src/components/  src/components/ (shell)
   overlay first and only exits the app when the stack is empty.
 
 ### 7. Two-tier PWA caching (Workbox via `vite-plugin-pwa`)
-- **Precache:** app shell, local fonts, icons, JSON files, `models/*.glb`.
-  `maximumFileSizeToCacheInBytes` raised above the largest precached file.
-- **Runtime cache-first:** `drawings/*.png` (large; opt-in), plus a Settings button
-  "Download All Sheets Offline" that warms the runtime cache for every sheet in `manifest.json`.
+- **Precache (tier 1):** app shell (`index.html`, JS, CSS), icons, `unit-data/*.json` and any
+  `models/*.glb`. `maximumFileSizeToCacheInBytes` is raised to **5 MiB** (well above the largest
+  precached file; revisit if a `.glb` grows).
+  - Precache sources are kept **disjoint** to avoid duplicate manifest entries: our
+    `workbox.globPatterns` = `**/*.{js,css,html,ico,svg,json,glb,woff2}` + `assets/*.png`;
+    manifest icons come from the plugin's `includeManifestIcons` (on by default);
+    `includeAssets: ['icons/apple-touch-icon.png']`; the plugin adds `manifest.webmanifest` and
+    `registerSW.js` itself. Never add `icons/*.png` or `**/*.webmanifest` to `globPatterns`.
+  - `build.assetsInlineLimit: 0` keeps Vite from inlining Leaflet's small CSS images as data
+    URIs, so they emit as `dist/assets/*.png` and are matched (and precached) by `assets/*.png`.
+- **Runtime cache-first (tier 2):** `/\/unit-data\/drawings\/.*\.png$/i` → `CacheFirst`, cache
+  `drawings-v1`, `maxEntries: 32`, `cacheableResponse.statuses: [0, 200]`, plus
+  `globIgnores: ['**/unit-data/drawings/**']` so large sheets can never enter precache.
+  A Settings "Download All Sheets Offline" button (Phase 1C) warms this cache for every sheet in
+  `manifest.json`.
+- `devOptions.enabled: false` — verify the service worker with `npm run preview`.
 
 ### 8. Three.js conventions (Phase 2)
 - Y-up, **1 unit = 1 meter**; matches `manifest.coordinateSystem.model3d`.
@@ -103,17 +128,26 @@ Search input
 ## Repository Layout
 
 ```text
-/                       repo root (currently docs + data only)
+/                       repo root
 ├── SPEC.md             authoritative product spec (v2)
 ├── .clinerules/        always-on rules + .clineignore guard hook
 ├── .clineignore        patterns Cline may not read (real plant docs, secrets, backups)
 ├── design/             mockup images (pid, search, details, 3d, assets) as .jpeg
-├── public/unit-data/   synthetic data pack + demo.py generator
+├── index.html          dark cold-boot shell (#0B0F14 inline style, data-theme="night")
+├── vite.config.ts      react() + VitePWA two-tier config + assetsInlineLimit: 0
+├── tsconfig*.json      app + node project references (TS 7)
+├── public/
+│   ├── icons/          locally generated PWA icons (scripts/make_icons.py)
+│   └── unit-data/      synthetic data pack (JSON + drawings + empty models/)
+├── scripts/
+│   ├── demo.py         generators for the synthetic pack (never shipped)
+│   ├── make_icons.py   Pillow-generated PWA icons (zero downloads)
+│   └── check-no-external-urls.mjs   exact-allowlist zero-CDN gate
+├── src/                React + TS app (see phase-1a.md for the file map)
 └── memory-bank/        this documentation
 ```
 
-Planned (not yet created): `src/`, `index.html`, `vite.config.ts`, `package.json`,
-`tsconfig.json`, `public/unit-data/models/*.glb`.
+Still to create (Phase 2): `public/unit-data/models/unit-dummy.glb`.
 
 ## Ownership Boundaries (what may live where)
 

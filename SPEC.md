@@ -23,7 +23,7 @@ interlocks, and line specs across P&IDs, a Plot Plan, and a low-poly 3D blockout
 - **Zero-CDN rule:** No Google Fonts, `unpkg`, `cdnjs`, external APIs, or telemetry. Build strictly against the synthetic pack in `public/unit-data/`.
 
 ## 3. Navigation & 4-Tab Shell
-Keep a compact fixed top bar (unit badge, offline status dot, Day/Night toggle, Settings/Backup icon, fuzzy search bar) and 4 tabs matching `design/mockup-pid.png` & `design/mockup-3d.png`:
+Keep a compact fixed top bar (unit badge, offline status dot, Day/Night toggle, Settings/Backup icon, fuzzy search bar) and 4 tabs matching `design/mockup-pid.jpeg` & `design/mockup-3d.jpeg`:
 
 1. **`P&ID`**: Single active Leaflet `L.CRS.Simple` drawing overlay, colored tag pins, zoom/fit/reset controls, Invert Sheet toggle, locked Pin/Edit toggle, **Grouped Sheet Picker** (collapsible by unit section + fuzzy sheet ID/title search), and 1-tap **Legend / Line Decoder** modal (from `legend.json`).
 2. **`3D`** *(Phase 2; graceful placeholder in Phase 1)*: Low-poly `.glb` blockout with `OrbitControls`, elevation deck selector/filter, named-mesh highlighting, camera fly-to, and `Raycaster` pin placement when unlocked.
