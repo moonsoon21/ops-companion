@@ -1,0 +1,25 @@
+{
+  "fluids": {
+    "P": "Process stream",
+    "HC": "Hydrocarbon",
+    "SW": "Sour water",
+    "CW": "Cooling water",
+    "BD": "Blowdown / flare",
+    "CD": "Closed drain"
+  },
+  "insulation": {
+    "IH": "Hot insulation",
+    "IS": "Personal safety protection",
+    "IT": "Steam traced"
+  },
+  "isaPrefixes": {
+    "PT": "Pressure Transmitter",
+    "PI": "Pressure Indicator",
+    "PV": "Pressure Control Valve",
+    "LT": "Level Transmitter",
+    "LV": "Level Control Valve",
+    "TI": "Temperature Indicator",
+    "UV": "Emergency Shutdown Valve",
+    "PSV": "Pressure Safety Valve"
+  }
+}

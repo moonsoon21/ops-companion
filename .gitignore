@@ -1,0 +1,16 @@
+# Real plant data & raw docs — keep out of Git and cloud agents
+*.pdf
+*.xlsb
+*.xlsx
+*.dwg
+*.nwd
+*.nwf
+public/real-unit-data/
+unit10-private/
+backups/
+
+# Dependencies, build output, and secrets
+node_modules/
+dist/
+.env
+.env.*

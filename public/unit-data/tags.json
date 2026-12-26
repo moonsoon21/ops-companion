@@ -1,0 +1,956 @@
+[
+  {
+    "tag": "PT-104",
+    "altTags": [
+      "100-PT-104"
+    ],
+    "description": "Column Overhead Pressure Transmitter",
+    "equipmentType": "instrument",
+    "subtype": "Pressure Transmitter",
+    "status": "active",
+    "loop": "104",
+    "keywords": [
+      "overhead",
+      "column",
+      "pressure",
+      "c-101"
+    ],
+    "service": "Overhead Hydrocarbon Vapor",
+    "lineNumber": "8\"-HC-1002-CS",
+    "hazards": [
+      "Flammable",
+      "H2S"
+    ],
+    "normalRange": {
+      "value": 1.8,
+      "min": 1.5,
+      "max": 2.1,
+      "unit": "kg/cm2g"
+    },
+    "alarms": {
+      "LL": null,
+      "L": 1.4,
+      "H": 2.2,
+      "HH": 3.5
+    },
+    "interlocks": [
+      "I-1040"
+    ],
+    "failAction": null,
+    "location": {
+      "area": "Column C-101",
+      "elevation": "Deck 3 (+18.5m)",
+      "access": "North stair tower to Deck 3, behind vapor relief bypass.",
+      "meshName": "C_101",
+      "coords3d": [
+        2.4,
+        18.5,
+        -1.8
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-001",
+        "x": 0.48,
+        "y": 0.36
+      }
+    ],
+    "offPageLinks": [
+      {
+        "direction": "to",
+        "label": "To V-102 Inlet",
+        "sheetId": "SYN-PID-002",
+        "x": 0.14,
+        "y": 0.42
+      }
+    ],
+    "isolation": null,
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Synthetic sample: isolate root valve before zero check."
+  },
+  {
+    "tag": "PV-104",
+    "altTags": [
+      "100-PV-104"
+    ],
+    "description": "Column Overhead Pressure Control Valve",
+    "equipmentType": "valve",
+    "subtype": "Control Valve",
+    "status": "active",
+    "loop": "104",
+    "keywords": [
+      "overhead",
+      "pressure",
+      "control valve",
+      "relief",
+      "bypass"
+    ],
+    "service": "Overhead Vapor to Reflux Drum",
+    "lineNumber": "8\"-HC-1002-CS",
+    "hazards": [
+      "Flammable",
+      "H2S"
+    ],
+    "normalRange": {
+      "value": 45,
+      "min": 20,
+      "max": 75,
+      "unit": "% open"
+    },
+    "alarms": {
+      "LL": null,
+      "L": null,
+      "H": null,
+      "HH": null
+    },
+    "interlocks": [],
+    "failAction": "FO",
+    "location": {
+      "area": "Column C-101",
+      "elevation": "Deck 3 (+18.5m)",
+      "access": "East grating beside overhead header bypass manifold.",
+      "meshName": "DECK_03",
+      "coords3d": [
+        4.1,
+        18.5,
+        -1.2
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-001",
+        "x": 0.62,
+        "y": 0.34
+      },
+      {
+        "sheetId": "SYN-PID-002",
+        "x": 0.16,
+        "y": 0.42
+      }
+    ],
+    "offPageLinks": [
+      {
+        "direction": "from",
+        "label": "From C-101 Overhead",
+        "sheetId": "SYN-PID-001",
+        "x": 0.62,
+        "y": 0.34
+      },
+      {
+        "direction": "to",
+        "label": "To V-102 Drum",
+        "sheetId": "SYN-PID-002",
+        "x": 0.36,
+        "y": 0.44
+      }
+    ],
+    "isolation": {
+      "upstream": "GV-104A",
+      "downstream": "GV-104B",
+      "bypass": "GLV-104C",
+      "drain": "DV-104",
+      "vent": "VV-104"
+    },
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Multi-sheet edge case: appears on both SYN-PID-001 and SYN-PID-002."
+  },
+  {
+    "tag": "PI-104",
+    "altTags": [
+      "100-PI-104"
+    ],
+    "description": "Column Overhead Local Pressure Gauge",
+    "equipmentType": "instrument",
+    "subtype": "Pressure Indicator",
+    "status": "active",
+    "loop": "104",
+    "keywords": [
+      "overhead",
+      "gauge",
+      "local",
+      "pressure"
+    ],
+    "service": "Overhead Hydrocarbon Vapor",
+    "lineNumber": "8\"-HC-1002-CS",
+    "hazards": [
+      "Flammable"
+    ],
+    "normalRange": {
+      "value": 1.8,
+      "min": 1.5,
+      "max": 2.1,
+      "unit": "kg/cm2g"
+    },
+    "alarms": {
+      "LL": null,
+      "L": null,
+      "H": null,
+      "HH": null
+    },
+    "interlocks": [],
+    "failAction": null,
+    "location": {
+      "area": "Column C-101",
+      "elevation": "Deck 2 (+12.0m)",
+      "access": "South handrail platform, eye level.",
+      "meshName": "C_101",
+      "coords3d": [
+        1.8,
+        12.0,
+        2.2
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-001",
+        "x": 0.45,
+        "y": 0.42
+      }
+    ],
+    "offPageLinks": [],
+    "isolation": null,
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Noisy loop-104 cluster check alongside PT-104 and PV-104."
+  },
+  {
+    "tag": "C-101",
+    "altTags": [
+      "100-C-101"
+    ],
+    "description": "Main Distillation Column (Synthetic)",
+    "equipmentType": "equipment",
+    "subtype": "Column",
+    "status": "active",
+    "loop": null,
+    "keywords": [
+      "column",
+      "tower",
+      "distillation",
+      "overhead",
+      "bottoms"
+    ],
+    "service": "Crude Fractionation",
+    "lineNumber": null,
+    "hazards": [
+      "Flammable",
+      "High Temp"
+    ],
+    "normalRange": {
+      "value": 172,
+      "min": 165,
+      "max": 180,
+      "unit": "C"
+    },
+    "alarms": {
+      "LL": null,
+      "L": 160,
+      "H": 185,
+      "HH": null
+    },
+    "interlocks": [
+      "I-1040"
+    ],
+    "failAction": null,
+    "location": {
+      "area": "Main Structure",
+      "elevation": "Grade to +24.0m",
+      "access": "North stair tower serving Decks 1-3.",
+      "meshName": "C_101",
+      "coords3d": [
+        0.0,
+        12.0,
+        0.0
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-001",
+        "x": 0.28,
+        "y": 0.5
+      },
+      {
+        "sheetId": "SYN-PLOT-001",
+        "x": 0.32,
+        "y": 0.48
+      }
+    ],
+    "offPageLinks": [],
+    "isolation": null,
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Primary visual anchor in both 2D plot view and 3D blockout."
+  },
+  {
+    "tag": "PSV-101",
+    "altTags": [
+      "100-PSV-101"
+    ],
+    "description": "Column C-101 Overhead Relief Valve",
+    "equipmentType": "valve",
+    "subtype": "Safety Relief Valve",
+    "status": "active",
+    "loop": "101",
+    "keywords": [
+      "psv",
+      "relief",
+      "safety",
+      "flare",
+      "blowdown"
+    ],
+    "service": "Overhead Vapor to Flare",
+    "lineNumber": "12\"-BD-1009-CS",
+    "hazards": [
+      "Flammable",
+      "H2S"
+    ],
+    "normalRange": {
+      "value": 4.0,
+      "min": null,
+      "max": 4.0,
+      "unit": "kg/cm2g set"
+    },
+    "alarms": {
+      "LL": null,
+      "L": null,
+      "H": null,
+      "HH": null
+    },
+    "interlocks": [],
+    "failAction": null,
+    "location": {
+      "area": "Column C-101",
+      "elevation": "Roof (+24.0m)",
+      "access": "Top platform ladder from Deck 3. CSO inlet block valve.",
+      "meshName": "C_101",
+      "coords3d": [
+        0.6,
+        24.0,
+        -0.8
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-001",
+        "x": 0.72,
+        "y": 0.56
+      }
+    ],
+    "offPageLinks": [],
+    "isolation": {
+      "upstream": "GV-101S (CSO)",
+      "downstream": "GV-101D (CSO)",
+      "bypass": "GV-101B (CSC)",
+      "drain": "DV-101",
+      "vent": null
+    },
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Verify car-seal tags during weekly round."
+  },
+  {
+    "tag": "UV-201",
+    "altTags": [
+      "100-UV-201"
+    ],
+    "description": "Reflux Drum Outlet ESD Shutoff Valve",
+    "equipmentType": "valve",
+    "subtype": "Shutdown Valve",
+    "status": "active",
+    "loop": "201",
+    "keywords": [
+      "esd",
+      "shutdown",
+      "uv",
+      "isolation",
+      "trip",
+      "fail close"
+    ],
+    "service": "Naphtha Liquid",
+    "lineNumber": "6\"-HC-2004-CS",
+    "hazards": [
+      "Flammable"
+    ],
+    "normalRange": {
+      "value": 100,
+      "min": null,
+      "max": null,
+      "unit": "% open"
+    },
+    "alarms": {
+      "LL": null,
+      "L": null,
+      "H": null,
+      "HH": null
+    },
+    "interlocks": [
+      "I-2010"
+    ],
+    "failAction": "FC",
+    "location": {
+      "area": "Pump Bay / V-102",
+      "elevation": "Deck 1 (+6.0m)",
+      "access": "West side of V-102 skirt; manual reset switch 15m clear.",
+      "meshName": "V_002A",
+      "coords3d": [
+        9.5,
+        6.0,
+        2.0
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-002",
+        "x": 0.48,
+        "y": 0.58
+      }
+    ],
+    "offPageLinks": [],
+    "isolation": {
+      "upstream": "GV-201U",
+      "downstream": "GV-201D",
+      "bypass": null,
+      "drain": "DV-201",
+      "vent": null
+    },
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Fail-closed badge test case."
+  },
+  {
+    "tag": "LV-202",
+    "altTags": [
+      "100-LV-202"
+    ],
+    "description": "Reflux Drum Interface Level Control Valve",
+    "equipmentType": "valve",
+    "subtype": "Control Valve",
+    "status": "active",
+    "loop": "202",
+    "keywords": [
+      "level",
+      "boot",
+      "sour water",
+      "desalter",
+      "fail last"
+    ],
+    "service": "Sour Water",
+    "lineNumber": "2\"-SW-2011-SS",
+    "hazards": [
+      "Corrosive",
+      "H2S"
+    ],
+    "normalRange": {
+      "value": 38,
+      "min": 15,
+      "max": 70,
+      "unit": "% open"
+    },
+    "alarms": {
+      "LL": null,
+      "L": null,
+      "H": null,
+      "HH": null
+    },
+    "interlocks": [],
+    "failAction": "FL",
+    "location": {
+      "area": "Reflux Drum V-102",
+      "elevation": "Grade (+0.5m)",
+      "access": "Beneath V-102 water boot on south walkway.",
+      "meshName": "V_002A",
+      "coords3d": [
+        10.8,
+        1.2,
+        3.4
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-002",
+        "x": 0.54,
+        "y": 0.72
+      }
+    ],
+    "offPageLinks": [],
+    "isolation": null,
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Fail-last (fail-in-position) badge test case."
+  },
+  {
+    "tag": "V-102",
+    "altTags": [
+      "100-V-102"
+    ],
+    "description": "Overhead Reflux Drum (Synthetic)",
+    "equipmentType": "equipment",
+    "subtype": "Horizontal Vessel",
+    "status": "active",
+    "loop": null,
+    "keywords": [
+      "drum",
+      "reflux",
+      "boot",
+      "overhead",
+      "separator"
+    ],
+    "service": "Three-Phase Vapor / Naphtha / Sour Water",
+    "lineNumber": null,
+    "hazards": [
+      "Flammable",
+      "H2S"
+    ],
+    "normalRange": {
+      "value": 42,
+      "min": 35,
+      "max": 55,
+      "unit": "C"
+    },
+    "alarms": {
+      "LL": null,
+      "L": null,
+      "H": 60,
+      "HH": null
+    },
+    "interlocks": [
+      "I-2010"
+    ],
+    "failAction": null,
+    "location": {
+      "area": "Structure East",
+      "elevation": "Deck 1 (+6.0m)",
+      "access": "East stair tower to Deck 1.",
+      "meshName": "V_002A",
+      "coords3d": [
+        10.0,
+        6.0,
+        1.5
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-002",
+        "x": 0.42,
+        "y": 0.44
+      },
+      {
+        "sheetId": "SYN-PLOT-001",
+        "x": 0.62,
+        "y": 0.48
+      }
+    ],
+    "offPageLinks": [],
+    "isolation": null,
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Synthetic vessel with boot interface level."
+  },
+  {
+    "tag": "LT-202",
+    "altTags": [
+      "100-LT-202"
+    ],
+    "description": "Reflux Drum V-102 Level Transmitter",
+    "equipmentType": "instrument",
+    "subtype": "Level Transmitter",
+    "status": "active",
+    "loop": "202",
+    "keywords": [
+      "level",
+      "drum",
+      "trip",
+      "lall",
+      "lahh",
+      "boot"
+    ],
+    "service": "Hydrocarbon Level",
+    "lineNumber": null,
+    "hazards": [
+      "Flammable"
+    ],
+    "normalRange": {
+      "value": 1200,
+      "min": 650,
+      "max": 1800,
+      "unit": "mm"
+    },
+    "alarms": {
+      "LL": 300,
+      "L": 650,
+      "H": 1800,
+      "HH": 2100
+    },
+    "interlocks": [
+      "I-2010"
+    ],
+    "failAction": null,
+    "location": {
+      "area": "Reflux Drum V-102",
+      "elevation": "Deck 1 (+6.0m)",
+      "access": "North bridle standpipe beside sight glass LG-202.",
+      "meshName": "V_002A",
+      "coords3d": [
+        10.4,
+        6.5,
+        0.2
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-002",
+        "x": 0.49,
+        "y": 0.42
+      }
+    ],
+    "offPageLinks": [],
+    "isolation": null,
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Full LL / L / H / HH alarm range edge case."
+  },
+  {
+    "tag": "P-101A",
+    "altTags": [
+      "100-P-101A"
+    ],
+    "description": "Overhead Reflux Pump A (Lead)",
+    "equipmentType": "equipment",
+    "subtype": "Centrifugal Pump",
+    "status": "active",
+    "loop": null,
+    "keywords": [
+      "pump",
+      "reflux",
+      "seal oil",
+      "lead",
+      "p-101"
+    ],
+    "service": "Naphtha Reflux",
+    "lineNumber": "6\"-HC-2004-CS",
+    "hazards": [
+      "Flammable",
+      "Rotating"
+    ],
+    "normalRange": {
+      "value": 8.2,
+      "min": 7.5,
+      "max": 9.0,
+      "unit": "kg/cm2g"
+    },
+    "alarms": {
+      "LL": 6.4,
+      "L": 7.0,
+      "H": 9.5,
+      "HH": null
+    },
+    "interlocks": [
+      "I-2010"
+    ],
+    "failAction": null,
+    "location": {
+      "area": "Pump Row A",
+      "elevation": "Grade (+0.0m)",
+      "access": "West end of pump row under pipe rack.",
+      "meshName": "P_101A",
+      "coords3d": [
+        8.5,
+        0.8,
+        5.5
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-002",
+        "x": 0.68,
+        "y": 0.62
+      },
+      {
+        "sheetId": "SYN-PLOT-001",
+        "x": 0.62,
+        "y": 0.7
+      }
+    ],
+    "offPageLinks": [],
+    "isolation": {
+      "upstream": "GV-201A",
+      "downstream": "GV-202A",
+      "bypass": "RO-203A (min flow)",
+      "drain": "CD-204A",
+      "vent": "VV-205A"
+    },
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Paired train A with full LOTO isolation tags."
+  },
+  {
+    "tag": "P-101B",
+    "altTags": [
+      "100-P-101B"
+    ],
+    "description": "Overhead Reflux Pump B (Standby)",
+    "equipmentType": "equipment",
+    "subtype": "Centrifugal Pump",
+    "status": "active",
+    "loop": null,
+    "keywords": [
+      "pump",
+      "reflux",
+      "standby",
+      "booster",
+      "p-101"
+    ],
+    "service": "Naphtha Reflux",
+    "lineNumber": "6\"-HC-2004-CS",
+    "hazards": [
+      "Flammable",
+      "Rotating"
+    ],
+    "normalRange": {
+      "value": 8.2,
+      "min": 7.5,
+      "max": 9.0,
+      "unit": "kg/cm2g"
+    },
+    "alarms": {
+      "LL": 6.4,
+      "L": 7.0,
+      "H": 9.5,
+      "HH": null
+    },
+    "interlocks": [
+      "I-2010"
+    ],
+    "failAction": null,
+    "location": {
+      "area": "Pump Row A",
+      "elevation": "Grade (+0.0m)",
+      "access": "East of P-101A, next to caustic injection header.",
+      "meshName": "P_101B",
+      "coords3d": [
+        10.8,
+        0.8,
+        5.5
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-002",
+        "x": 0.78,
+        "y": 0.62
+      },
+      {
+        "sheetId": "SYN-PLOT-001",
+        "x": 0.68,
+        "y": 0.7
+      }
+    ],
+    "offPageLinks": [],
+    "isolation": {
+      "upstream": "GV-201B",
+      "downstream": "GV-202B",
+      "bypass": "RO-203B (min flow)",
+      "drain": "CD-204B",
+      "vent": "VV-205B"
+    },
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Paired train B auto-starts on low discharge pressure."
+  },
+  {
+    "tag": "TI-105",
+    "altTags": [
+      "100-TI-105"
+    ],
+    "description": "Exchanger Outlet Temperature (HOLD Alarm Example)",
+    "equipmentType": "instrument",
+    "subtype": "Temperature Indicator",
+    "status": "active",
+    "loop": "105",
+    "keywords": [
+      "temp",
+      "exchanger",
+      "hold",
+      "caustic",
+      "desalter"
+    ],
+    "service": "Preheated Crude",
+    "lineNumber": "10\"-P-1008-CS",
+    "hazards": [
+      "High Temp",
+      "Caustic/NaOH"
+    ],
+    "normalRange": {
+      "value": 148,
+      "min": 135,
+      "max": 160,
+      "unit": "C"
+    },
+    "alarms": {
+      "LL": null,
+      "L": null,
+      "H": "HOLD",
+      "HH": "HOLD"
+    },
+    "interlocks": [],
+    "failAction": null,
+    "location": {
+      "area": "Exchanger Rack",
+      "elevation": "Deck 1 (+6.0m)",
+      "access": "East face of E-102 shell outlet nozzle.",
+      "meshName": "E_102",
+      "coords3d": [
+        -6.0,
+        6.0,
+        2.5
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-001",
+        "x": 0.16,
+        "y": 0.68
+      }
+    ],
+    "offPageLinks": [],
+    "isolation": null,
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Tests rendering string 'HOLD' values cleanly in alarm table."
+  },
+  {
+    "tag": "I-2010",
+    "altTags": [
+      "100-I-2010"
+    ],
+    "description": "Low-Low Drum Level Pump Trip Interlock",
+    "equipmentType": "interlock",
+    "subtype": "Safety Interlock",
+    "status": "active",
+    "loop": "2010",
+    "keywords": [
+      "interlock",
+      "trip",
+      "lall",
+      "uv-201",
+      "p-101"
+    ],
+    "service": "V-102 / P-101A/B Protection",
+    "lineNumber": null,
+    "hazards": [
+      "Process Trip"
+    ],
+    "normalRange": null,
+    "alarms": {
+      "LL": 300,
+      "L": null,
+      "H": null,
+      "HH": 2100
+    },
+    "interlocks": [
+      "I-2010"
+    ],
+    "failAction": null,
+    "location": {
+      "area": "Reflux Drum V-102",
+      "elevation": "Deck 1 (+6.0m)",
+      "access": "Actuated by LT-202; closes UV-201 and trips P-101A/B.",
+      "meshName": "V_002A",
+      "coords3d": [
+        10.0,
+        6.0,
+        1.5
+      ]
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PID-002",
+        "x": 0.44,
+        "y": 0.3
+      }
+    ],
+    "offPageLinks": [],
+    "isolation": null,
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Ensure UI renders I-xxxx (letter I, not digit 1) cleanly."
+  },
+  {
+    "tag": "C-901",
+    "altTags": [
+      "100-C-901"
+    ],
+    "description": "Legacy Aux Splitter Column (Mothballed)",
+    "equipmentType": "equipment",
+    "subtype": "Column",
+    "status": "inactive",
+    "loop": null,
+    "keywords": [
+      "legacy",
+      "inactive",
+      "mothballed",
+      "unused",
+      "splitter"
+    ],
+    "service": "Out of Service",
+    "lineNumber": null,
+    "hazards": [],
+    "normalRange": null,
+    "alarms": {
+      "LL": null,
+      "L": null,
+      "H": null,
+      "HH": null
+    },
+    "interlocks": [],
+    "failAction": null,
+    "location": {
+      "area": "West Pad",
+      "elevation": "Grade (+0.0m)",
+      "access": "Blinded at battery limit.",
+      "meshName": null,
+      "coords3d": null
+    },
+    "sheets": [
+      {
+        "sheetId": "SYN-PLOT-001",
+        "x": 0.14,
+        "y": 0.72
+      }
+    ],
+    "offPageLinks": [],
+    "isolation": null,
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Hidden by default unless 'Show inactive' toggle is enabled."
+  },
+  {
+    "tag": "P-009A",
+    "altTags": [
+      "100-P-009A"
+    ],
+    "description": "Old Transfer Pump (Removed in Revamp)",
+    "equipmentType": "equipment",
+    "subtype": "Centrifugal Pump",
+    "status": "dismantled",
+    "loop": null,
+    "keywords": [
+      "old",
+      "removed",
+      "dismantled",
+      "replaced"
+    ],
+    "service": "Removed \u2014 replaced by P-101A/B",
+    "lineNumber": null,
+    "hazards": [],
+    "normalRange": null,
+    "alarms": {
+      "LL": null,
+      "L": null,
+      "H": null,
+      "HH": null
+    },
+    "interlocks": [],
+    "failAction": null,
+    "location": {
+      "area": "Pump Row A",
+      "elevation": "Grade (+0.0m)",
+      "access": "Foundation cleared.",
+      "meshName": null,
+      "coords3d": null
+    },
+    "sheets": [],
+    "offPageLinks": [],
+    "isolation": null,
+    "sourceRev": "SYNTH-Rev0",
+    "fieldNotes": "Hidden by default; also tests record with no pinned sheet."
+  }
+]

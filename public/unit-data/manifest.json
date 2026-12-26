@@ -1,0 +1,46 @@
+{
+  "unitName": "Unit 100 \u2014 Synthetic Crude Unit",
+  "unitCode": "U100-DEMO",
+  "sourceRev": "SYNTH-Rev0",
+  "updatedAt": "2026-12-26",
+  "coordinateSystem": {
+    "pid2d": "normalized-0-to-1-top-left-origin",
+    "model3d": "threejs-y-up-1-unit-eq-1-meter"
+  },
+  "units": {
+    "pressure": "kg/cm2g",
+    "temperature": "C",
+    "flow": "m3/h",
+    "level": "mm"
+  },
+  "sheets": [
+    {
+      "id": "SYN-PID-001",
+      "title": "Crude Overhead & Column C-101 (Synthetic)",
+      "type": "pid",
+      "file": "drawings/SYN-PID-001.png",
+      "width": 4000,
+      "height": 2800
+    },
+    {
+      "id": "SYN-PID-002",
+      "title": "Reflux Drum V-102 & Pumps P-101A/B (Synthetic)",
+      "type": "pid",
+      "file": "drawings/SYN-PID-002.png",
+      "width": 4000,
+      "height": 2800
+    },
+    {
+      "id": "SYN-PLOT-001",
+      "title": "Schematic Block Layout (Synthetic)",
+      "type": "plot",
+      "file": "drawings/SYN-PLOT-001.png",
+      "width": 4000,
+      "height": 2800
+    }
+  ],
+  "model3d": {
+    "file": "models/unit-dummy.glb",
+    "status": "placeholder"
+  }
+}

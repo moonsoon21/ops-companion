@@ -1,0 +1,22 @@
+[
+  {
+    "id": "I-1040",
+    "trigger": "PT-104 High-High Overhead Pressure (3.5 kg/cm2g)",
+    "voting": "1oo1",
+    "actions": [
+      "Alert control room",
+      "Open overhead relief bypass"
+    ],
+    "sourceSheet": "SYN-PID-001"
+  },
+  {
+    "id": "I-2010",
+    "trigger": "LT-202 Low-Low Drum Level (300 mm)",
+    "voting": "2oo3",
+    "actions": [
+      "Close UV-201",
+      "Trip P-101A/B"
+    ],
+    "sourceSheet": "SYN-PID-002"
+  }
+]

@@ -1,0 +1,11 @@
+*.pdf
+*.xlsb
+*.xlsx
+*.dwg
+*.nwd
+*.nwf
+public/real-unit-data/
+unit10-private/
+backups/
+.env
+.env.*
