@@ -9,6 +9,15 @@ export function sheetsOfType(sheets: Sheet[], type: SheetType): Sheet[] {
   return sheets.filter((sheet) => sheet.type === type)
 }
 
+export function sheetById(sheets: Sheet[], id: string): Sheet | null {
+  return sheets.find((sheet) => sheet.id === id) ?? null
+}
+
+/** Which bottom tab hosts a sheet: P&ID sheets on `pid`, plot sheets on `plot`. */
+export function sheetTabFor(sheet: Sheet): SheetType {
+  return sheet.type === 'plot' ? 'plot' : 'pid'
+}
+
 /** `SYN-PID-001: Crude Overhead & Column C-101` — picker label (title kept as authored). */
 export function sheetPickerLabel(sheet: Sheet): string {
   const title = sheet.title.replace(/\s*\(Synthetic\)\s*$/i, '').trim()

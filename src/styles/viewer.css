@@ -44,17 +44,42 @@
 .drawing-tab__row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 6px;
   min-width: 0;
 }
 
-/* Static, clearly non-interactive lock badge (the real toggle lands in 1B). */
+/* Compact icon-only toggle (show inactive / dismantled pins). */
+.chip-icon-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.chip-icon-toggle:active {
+  background: var(--surface-3);
+}
+
+.chip-icon-toggle.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Static, clearly non-interactive lock badge (the real toggle lands in 1C). */
 .pin-mode-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 34px;
+  margin-left: auto;
   padding: 0 10px;
   border: 1px solid var(--warn-border);
   border-radius: var(--radius-sm);
@@ -146,23 +171,26 @@
   background: var(--surface-3);
 }
 
-/* ---------- Pins (read-only) ---------- */
+/* ---------- Pins ---------- */
 
-/* Zero-size container anchored on the latlng: the dot is centred on the anchor
-   and the label pill floats above it. */
+/* 44×44 container centred on the latlng (Leaflet sets width/height from
+   iconSize, offsets from iconAnchor and positions it absolutely): the dot is
+   centred on the anchor and the label pill floats above it. `position` must
+   stay `absolute` — a `relative` marker falls back into normal flow and each
+   pin drifts 22px below the previous one. Taps are resolved by the map-level
+   nearest-pin test, so the marker itself stays non-interactive. */
 .tag-pin {
-  position: relative;
-  width: 0;
-  height: 0;
+  position: absolute;
   pointer-events: none;
 }
 
 .tag-pin__dot {
   position: absolute;
-  top: -9px;
-  left: -9px;
+  top: 50%;
+  left: 50%;
   width: 18px;
   height: 18px;
+  margin: -9px 0 0 -9px;
   border: 2px solid var(--pin-ring);
   border-radius: 50%;
   background: var(--pin-fill);
@@ -171,8 +199,8 @@
 
 .tag-pin__label {
   position: absolute;
-  bottom: 14px;
-  left: 0;
+  bottom: calc(50% + 14px);
+  left: 50%;
   padding: 2px 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -188,9 +216,43 @@
 }
 
 /* Declutter: at full-sheet fit only the dots show; labels appear once zoomed
-   in past fit + 1.5 steps (DrawingViewer sets data-pin-labels). */
-.viewer__map[data-pin-labels='off'] .tag-pin__label {
+   in past fit + 1.5 steps — except the selected pin, whose label always shows. */
+.viewer__map[data-pin-labels='off'] .tag-pin:not(.is-selected) .tag-pin__label {
   display: none;
+}
+
+/* Selected pin (tapped or jumped to): filled accent dot with a wide halo. */
+.tag-pin.is-selected .tag-pin__dot {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow:
+    0 0 0 7px var(--pin-halo),
+    0 0 16px var(--pin-selected-glow);
+}
+
+.tag-pin.is-selected .tag-pin__label {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Inactive / dismantled pin — dashed muted ring so it never reads as live. */
+.tag-pin.is-inactive .tag-pin__dot {
+  border-style: dashed;
+  border-color: var(--pin-inactive-ring);
+  background: var(--pin-fill);
+  box-shadow: none;
+  opacity: 0.9;
+}
+
+.tag-pin.is-inactive .tag-pin__label {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.tag-pin.is-inactive.is-selected .tag-pin__dot {
+  border-color: var(--accent);
+  background: var(--pin-fill);
+  box-shadow: 0 0 0 6px var(--pin-halo);
 }
 
 /* ---------- Sheet picker ---------- */

@@ -47,8 +47,10 @@ export interface TagLocation {
   area: string
   elevation: string
   access: string
-  meshName: string
-  coords3d: [number, number, number]
+  /** Null for tags with no 3D mesh (e.g. dismantled equipment) — absent-safe. */
+  meshName: string | null
+  /** Null when the tag has no 3D coordinates — absent-safe. */
+  coords3d: [number, number, number] | null
 }
 
 export interface TagIsolation {
@@ -138,6 +140,3 @@ export interface Legend {
 export type TabId = 'pid' | 'three-d' | 'plot' | 'assets'
 
 export type ThemeMode = 'night' | 'day'
-
-/** Topmost overlay rendered by the shell (Phase 1A set). */
-export type OverlayId = 'picker' | 'legend' | 'settings' | null

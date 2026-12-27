@@ -10,6 +10,8 @@ interface SheetPickerSheetProps {
   activeSheetId: string | null
   onSelect: (sheetId: string) => void
   onClose: () => void
+  zIndex?: number
+  topLayer?: boolean
 }
 
 export function SheetPickerSheet({
@@ -18,6 +20,8 @@ export function SheetPickerSheet({
   activeSheetId,
   onSelect,
   onClose,
+  zIndex,
+  topLayer,
 }: SheetPickerSheetProps) {
   const [query, setQuery] = useState('')
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
@@ -41,6 +45,8 @@ export function SheetPickerSheet({
       title="Sheet Picker"
       subtitle={`${sheets.length} sheet${sheets.length === 1 ? '' : 's'} available in this unit`}
       onClose={onClose}
+      zIndex={zIndex}
+      topLayer={topLayer}
     >
       <div className="sheet-filter">
         <Search size={16} aria-hidden="true" />

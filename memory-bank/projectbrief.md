@@ -45,7 +45,7 @@ interlocks, and line specs across:
 
 | Phase | Scope |
 |-------|-------|
-| **Phase 1** | P&ID + PLOT viewers, search, equipment card, interlocks, field notes/photos, custom tags, PWA offline, backup. `3D` tab is a **graceful placeholder**. |
+| **Phase 1** | P&ID + PLOT viewers, search, equipment card, interlocks, field notes/photos, custom tags, PWA offline, backup. `3D` tab is a **graceful placeholder**. Split into **1A** (shell + viewer, shipped), **1B** (search, card, Tag Details, interlock modal, ASSETS, Back stack — shipped), **1C** (Dexie persistence, notes/photos, pin unlock, offline download, backup). |
 | **Phase 2** | Three.js viewer: `.glb` blockout, `OrbitControls`, deck selector/filter, named-mesh highlighting, camera fly-to, `Raycaster` pin placement when unlocked. |
 
 ## Explicit Non-Goals

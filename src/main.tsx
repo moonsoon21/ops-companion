@@ -4,6 +4,9 @@ import 'leaflet/dist/leaflet.css'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/viewer.css'
+import './styles/search.css'
+import './styles/tags.css'
+import './styles/assets.css'
 import App from './App.tsx'
 
 const container = document.getElementById('root')

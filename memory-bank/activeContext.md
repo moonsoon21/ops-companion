@@ -1,77 +1,90 @@
 # Active Context — Ops Companion
 
-_Updated: 2026-12-26 (Phase 1A complete)_
+_Updated: 2026-12-27 (Phase 1B complete)_
 
 ## Current Focus
 
-**Phase 1A is built, verified and documented.** The app is a scaffolded Vite 8 + React 19 +
-TypeScript 7 PWA with a two-tier Workbox cache, true-dark default shell, 4-tab bottom nav, and a
-single Leaflet `L.CRS.Simple` viewer for P&ID + PLOT with read-only active tag pins, zoom/fit/
-reset, Invert Sheet, grouped Sheet Picker, Legend/Line Decoder, and 3D/ASSETS placeholders.
-Next up: **Phase 1B** (fuzzy search, equipment card, interlocks, locked pin/edit mode,
-sheet jumps, ASSETS directory).
+**Phase 1B is built, verified and documented.** On top of the Phase 1A shell + 2D viewer the app
+now has: a real prefix-insensitive fuzzy search drawer (wired to the top-bar input), interactive
+pins with the compact 3-second card, the full-screen Tag Details screen, the Interlock detail
+modal, the area-grouped ASSETS directory, a viewer "show inactive pins" toggle, and an
+Android-Back overlay stack that stays in sync with `history.pushState`.
 
-## Recent Changes (this session)
+Next up: **Phase 1C** (Dexie/IndexedDB: notes, photos, custom tags, pin overrides, watchlist,
+recents, settings persistence; offline sheet download; backup export/import; the real
+Pin/Edit unlock).
 
-- Scaffolded the project by hand (no interactive `npm create`): `package.json`, `vite.config.ts`,
-  `tsconfig.json` + `tsconfig.app.json` + `tsconfig.node.json`, `index.html`, `src/`.
-- Installed the locked stack only: react 19.3.1, leaflet 1.9.4, lucide-react 1.96.0,
-  vite 8.4.6, @vitejs/plugin-react 6.4.0, vite-plugin-pwa 2.0.0, typescript 7.1.2, @types/*.
-- Built the shell: `TopBar` (unit badge, online dot, Day/Night toggle, Settings stub, search stub,
-  `BookOpen` Legend/Line Decoder button), `BottomNav` (P&ID · 3D · PLOT · ASSETS), theme tokens.
-- Built the viewer: `DrawingTab` + `DrawingViewer` (single map, one active `L.imageOverlay` at a
-  time), `ViewerControls`, `InvertToggle`, `SheetPickerSheet`, `LegendSheet`,
-  `SettingsStubSheet`, `ThreeDPlaceholder`, `AssetsPlaceholder`.
-- Generated local PWA icons with `scripts/make_icons.py` (Pillow, zero downloads).
-- Added `scripts/check-no-external-urls.mjs` (`npm run verify:urls`) with an **exact-string**
-  allowlist (7 pinned URLs, all namespaces/third-party message text — no domain wildcards).
-- Updated `SPEC.md` + memory bank to `.jpeg` mockup filenames and `scripts/demo.py`.
+## Recent Changes (Phase 1B)
+
+- `src/lib/`: `search.ts` (normalize/tokenize/index/score/highlight), `catalog.ts`,
+  `alarms.ts`, `lineSpec.ts`, `interlocks.ts`, `tags.ts`, `clipboard.ts`; `pins.ts` gained
+  `pinsForSheet({ includeInactive })`; `sheets.ts` gained `sheetById` / `sheetTabFor`.
+- `src/ui/useOverlayStack.ts`: 8-layer stack (`search | card | details | interlock |
+  sheetChooser | legend | picker | settings`) whose depth mirrors `history.state.opsDepth`;
+  every close goes through `history.back()`; `dismissAll(then)` runs its follow-up from
+  `popstate` and never calls `history.go(0)`.
+- `src/components/search/`: `SearchDrawer`, `SearchResultRow` (match highlight, copy,
+  `VIEW ON <sheet>` / `SHEETS (n) →`), `SheetChooserSheet`, `Highlight`.
+- `src/components/tags/`: `TagBits` (CopyButton/StatusPill/HazardChip/FailActionBadge/TypeChip),
+  `AlarmRangeBar`, `LineSpecChips`, `InterlockCard`, `TagCardSheet`, `TagDetailsScreen`,
+  `InterlockModal`, `PhaseNotice` (stubbed `LOCATE IN 3D`).
+- `src/components/assets/`: `AssetsDirectory` + `AssetRow` replacing `AssetsPlaceholder`
+  (deleted).
+- Viewer: nearest-pin 44 px hit test in `DrawingViewer`, selection/inactive pin styles in
+  `pinIcon.ts` + `viewer.css`, focus-request handling with an applied-nonce callback, and a
+  non-animated `panBy` that keeps the selected pin clear of the docked card.
+- `TopBar`: the search stub became a real `<input type="search">` with focus/blur tied to the
+  search layer; `AppShell` lifts the top bar (`z-index: 1001`) while search is on top.
+- New stylesheets `search.css`, `tags.css`, `assets.css`; `base.css` gained
+  `.app-main { isolation: isolate }`, filter chips, toggle switch and sheet variants.
+- `types/unitData.ts`: `location.meshName` / `location.coords3d` are now nullable (matching the
+  pack); `OverlayId` removed; `types/ui.ts` holds `FocusRequest`.
 
 ## Decisions Made (confirmed by the user)
 
+- Confirmed in the 1B kickoff: row tap = jump + card; multi-sheet badge opens a sheet chooser;
+  card docks above the bottom nav with no scrim; pin taps use a 44 px nearest-pin map hit test;
+  chip counts are dataset-wide while the list respects the toggle; `fieldNotes` renders
+  read-only above the Phase 1C placeholder.
 - **IndexedDB: Dexie**, adopted in Phase 1C (not installed yet).
 - **Styling: hand-written CSS custom properties**, no Tailwind.
-- **Node via nvm** (`v26.15.1`, npm `11.21.3`).
-- **`demo.py` lives in `scripts/`**, never shipped in `dist/`.
-- **`tags.json` schema stays as-is for 1A**; optional v2 fields (`verificationStatus`,
-  `parentTag`, `quickChecks`, `typicalRefs`, `section`) modelled as optional/absent-safe.
-- **`design/mockup-*.jpeg` is the layout source of truth** (`.png` references corrected).
-- **Missing `models/unit-dummy.glb` is expected**: never precached, never fetched; the 3D tab
-  states the expected model and stays a placeholder.
-- Theme toggle is **session-only** in 1A (no `localStorage`); persistence moves into the Dexie
-  `settings` table in 1C. Dark is always the cold-boot default.
-- `PIN MODE: LOCKED` badge is **static and non-interactive** (`aria-disabled`, `cursor: default`);
-  the real lock toggle is 1B.
-- Search bar is a **visual stub** (`aria-disabled`); the mockup's sliders slot became the Legend
-  / Line Decoder button (`BookOpen`) instead of a dead control. Mic icon dropped (not in spec).
-- Android Back overlay stack deferred to 1B/1C (only sheets/legend/stub modals exist in 1A).
-- **Pin declutter** (added during verification): labels hide below `fitZoom + 1.5` because
-  clustered pins (PT-104/PI-104, P-101A/B) stacked pills at full-sheet fit.
-- **Zoom buttons are non-animated** (`setZoom(..., {animate:false})`) because Leaflet's
-  `_tryAnimatedZoom` drops zoom requests while a zoom animation is running (lost fast taps).
-- **Reset** = fit the sheet **and** turn Invert Sheet off; **Fit** = fit only.
+- **Node via nvm** (`v26.15.1`, npm `11.21.3`); `demo.py` stays in `scripts/`.
+- **`design/mockup-*.jpeg` is the layout source of truth.**
+- Missing `models/unit-dummy.glb` is expected: never precached, never fetched.
+- Theme toggle and viewer toggles are **session-only** (no browser key-value storage anywhere in
+  `src/`); persistence moves into the Dexie `settings` table in 1C.
+- `PIN MODE: LOCKED` remains a **static non-interactive badge** until 1C (pin moves need Dexie).
+- Recents & Pinned is announced as Phase 1C inside the search drawer — no fake strip.
+- **Interlock matching rule:** letter tokens (`i1040`) fuzzy-match the ID; bare numeric tokens
+  must equal the whole interlock number (`104` → only the loop-104 tags; `1040` → linked tags).
+- **Pins stay `interactive: false`**; taps are resolved by the map-level nearest-pin test, so
+  overlapping pins (PT-104 / PI-104 at fit zoom) never steal each other's taps. Pins are
+  therefore not in the keyboard tab order — search and ASSETS are the accessible routes.
+- **Known trade-off:** pins behind the docked card need the card closed or the sheet panned;
+  only the selected pin is auto-panned clear.
 
-## Next Concrete Steps (Phase 1B)
+## Next Concrete Steps (Phase 1C)
 
-1. `normalize()` search index + fuzzy search drawer over `tag`, `altTags`, `loop`, `lineNumber`,
-   `description`, `service`, `interlocks`, bilingual `keywords`; default `status === "active"`,
-   visible inactive/dismantled toggle; result list never auto-jumps.
-2. 3-Second Equipment Card bottom sheet (copy tag, status/verification badges, fail action,
-   hazards, ranges + `LL/L/H/HH` with `"HOLD"` handling, isolation/LOTO, linked interlocks,
-   sheet jump, `sourceRev` + safety footer).
-3. Interlock sheet from `interlocks.json` (Cause → Voting → Actions).
-4. Off-page jump navigation + multi-sheet picker per tag.
-5. Locked Pin/Edit mode: unlock toggle, drop/move pins (normalized coords), Undo Last Move,
-   Copy Coords, mark `field-verified` / `modified-in-field`.
-6. ASSETS directory grouped by `location.area` with filter chips; Recent & Pinned strip.
-7. Android Back overlay stack (`history.pushState`) in the required order.
+1. Dexie schema: `notes`, `photos`, `customTags`, `pinOverrides`, `watchlist`, `recents`,
+   `settings`; effective tag = base JSON + overrides at read time.
+2. Field Notes & Photos on Tag Details (replace the placeholder), ~1200 px WebP/JPEG
+   compression, pinch-zoom lightbox, delete confirmation.
+3. Real Pin/Edit unlock: move/drop pins (normalized coords), Undo Last Move, Copy Coords,
+   create custom tags, mark `field-verified` / `modified-in-field`; PIN MODE badge becomes the
+   toggle.
+4. Recents & Pinned strip (last 5 viewed + watch-list) fed from Dexie.
+5. Settings: "Download All Sheets Offline" (warms `drawings-v1`), JSON/ZIP backup export/import,
+   theme persistence.
+6. Read-only LOTO/isolation row + related tags (`parentTag` children) if still wanted on the card.
 
 ## Working Notes for the Next Session
 
-- Read all six `memory-bank/` files first; `phase-1a.md` has the file map and verification log.
+- Read all six `memory-bank/` files first; `phase-1b.md` holds the contracts + verification log
+  (including the two Leaflet gotchas found during 1B), `phase-1a.md` the 1A baseline.
 - Never touch `.clineignore`-matched paths (PreToolUse hook blocks them).
-- Sheets are 4000×2800 in `manifest.json`; bounds always derive from `sheet.width/height`.
-- `manifest.sheets[].type` (`pid` | `plot`) is the only selector distinguishing P&ID vs PLOT.
-- `PIN MODE: LOCKED` badge and the search stub are the only intentional non-interactive controls.
-- Keep precache sources disjoint (icons come from `includeManifestIcons`, apple-touch-icon from
-  `includeAssets`) — see `systemPatterns.md` §7 before touching `vite.config.ts`.
+- Sheets are 4000×2800; bounds derive from `sheet.width/height`; `sheet.type` selects P&ID/PLOT.
+- Keep `.tag-pin { position: absolute }` — `relative` drops markers into normal flow.
+- Overlay stack: only mutate history in event handlers, never in effects; closes must go through
+  `history.back()` so `opsDepth` stays truthful.
+- Keep precache sources disjoint (`systemPatterns.md` §7) before touching `vite.config.ts`.
+

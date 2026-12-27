@@ -7,31 +7,61 @@ interface BottomSheetProps {
   subtitle?: string
   onClose: () => void
   children: ReactNode
+  /** Stack order — later layers must paint above earlier ones. */
+  zIndex?: number
+  /**
+   * Escape is handled once by the shell (topmost layer only), so a buried
+   * sheet never closes out of order. `topLayer` also gates initial focus.
+   */
+  topLayer?: boolean
+  /** `modal` centres the panel; `search` keeps the docked sheet below the top bar. */
+  variant?: 'sheet' | 'modal' | 'search'
+  /** The Search drawer keeps focus in the top-bar input instead of the close button. */
+  autoFocusClose?: boolean
 }
 
 /**
- * Thumb-zone bottom sheet used for the Sheet Picker, Legend and Settings stub.
- * Esc and backdrop taps close it; the close button receives focus on open.
+ * Thumb-zone bottom sheet used for the Sheet Picker, Legend, Settings, Search,
+ * Sheet Chooser and the Interlock detail modal. Backdrop taps close it; Esc is
+ * routed through the shell's overlay stack so only the top layer reacts.
  */
-export function BottomSheet({ open, title, subtitle, onClose, children }: BottomSheetProps) {
+export function BottomSheet({
+  open,
+  title,
+  subtitle,
+  onClose,
+  children,
+  zIndex,
+  topLayer = true,
+  variant = 'sheet',
+  autoFocusClose = true,
+}: BottomSheetProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!open) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    closeRef.current?.focus()
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [open, onClose])
+    if (autoFocusClose && topLayer) closeRef.current?.focus()
+  }, [open, autoFocusClose, topLayer])
 
   if (!open) return null
 
+  const backdropClass =
+    variant === 'modal'
+      ? ' sheet-backdrop--modal'
+      : variant === 'search'
+        ? ' sheet-backdrop--search'
+        : ''
+  const sheetClass = variant === 'modal' ? ' sheet--modal' : ''
+
   return (
-    <div className="sheet-backdrop" role="presentation" onClick={onClose}>
+    <div
+      className={`sheet-backdrop${backdropClass}`}
+      role="presentation"
+      style={zIndex !== undefined ? { zIndex } : undefined}
+      onClick={onClose}
+    >
       <section
-        className="sheet"
+        className={`sheet${sheetClass}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

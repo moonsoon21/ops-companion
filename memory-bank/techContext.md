@@ -20,14 +20,16 @@ No Google Fonts, no `unpkg`, no `cdnjs`, no external APIs, no telemetry, no anal
 All fonts, icons, CSS and JS are bundled. The only network origin the app may talk to is its
 own local server. Build strictly against the synthetic pack in `public/unit-data/`.
 
-## Current Environment State (verified 2026-12-26)
+## Current Environment State (verified 2026-12-27)
 
 - **Node `v26.15.1` / npm `11.21.3`** — installed via **nvm** (`~/.nvm`), satisfying the
   project's `vite 8` requirement (`^20.19.0 || >=22.12.0`).
 - `python3` (`/usr/bin/python3`) with **Pillow 10.2.0** — used by `scripts/demo.py` and
   `scripts/make_icons.py`.
-- **Firefox 162** is installed (`/usr/bin/firefox`) — used for headless screenshot/overflow
-  checks at 393×852 and 412×915. No Playwright/Selenium/geckodriver is installed.
+- **Firefox 162** is installed (`/usr/bin/firefox`) — used for headless checks at 393×852 and
+  412×915. No Playwright/Selenium/geckodriver is installed; the 1B verification used a
+  throw-away `/tmp` harness (Node same-origin proxy → iframe page with a multi-step scenario
+  runner → `/__report` POST, held open by a `/hold?ms=` image). It is not committed.
 - Project scaffolded in Phase 1A: `package.json`, `vite.config.ts`, `tsconfig*.json`,
   `index.html`, `src/`, `scripts/`, `public/icons/`.
 
@@ -47,8 +49,9 @@ chosen), any font package, any test runner.
 
 ### Styling / font decision
 
-- Hand-written CSS custom properties in `src/styles/tokens.css` (+ `base.css`, `viewer.css`);
-  night is the default, `[data-theme='day']` is a high-contrast sunlight palette.
+- Hand-written CSS custom properties in `src/styles/tokens.css` (+ `base.css`, `viewer.css`,
+  `search.css`, `tags.css`, `assets.css`); night is the default, `[data-theme='day']` is a
+  high-contrast sunlight palette.
 - **System font stack** (`system-ui, -apple-system, 'Segoe UI', Roboto, …`) → Roboto on
   Android, zero font files, zero requests. A self-hosted `.woff2` can be added later if a
   branded face is wanted (needs a licensing decision).
@@ -82,9 +85,13 @@ python3 scripts/make_icons.py        # regenerate public/icons/*.png (Pillow onl
   `sheets[]` (3 entries: 2× `type: "pid"`, 1× `type: "plot"`), `model3d { file, status: "placeholder" }`.
 - `tags.json` — **15 synthetic records**: 13 `active`, 1 `inactive`, 1 `dismantled`.
   Types: 6 `equipment`, 4 `instrument`, 4 `valve`, 1 `interlock`.
-- `interlocks.json` — 2 entries (`I-1040` voting `1oo1`, `I-2010` voting `2oo3`).
+- `interlocks.json` — 2 entries (`I-1040` voting `1oo1` on `SYN-PID-001`, `I-2010` voting
+  `2oo3` on `SYN-PID-002`; 5 tags link to `I-2010`, `PT-104` + `C-101` link to `I-1040`).
 - `legend.json` — `fluids` (P/HC/SW/CW/BD/CD), `insulation` (IH/IS/IT), `isaPrefixes`
-  (PT, PI, PV, LT, LV, TI, UV, PSV).
+  (PT, PI, PV, LT, LV, TI, UV, PSV). Line decoding parses `size"-FLUID-SEQ-SUFFIX`
+  (e.g. `8"-HC-1002-CS`); `CS`/`SS` are not in the legend and render verbatim.
+- `location.meshName` and `location.coords3d` are **null** for `C-901` and `P-009A` — the TS
+  mirror declares both nullable and the UI renders `—`.
 - `drawings/` — 3 PNGs, each 4000×2800, ~76–92 KB (synthetic grid + boxes + **pre-drawn orange
   markers and small labels at each tag's normalized coordinates** — Leaflet pins land exactly
   on those drawn markers). Runtime-cached only, never precached.

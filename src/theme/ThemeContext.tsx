@@ -24,7 +24,8 @@ const ThemeContext = createContext<ThemeContextValue | null>(null)
 /**
  * Dark ("night") is always the cold-boot default. The toggle is session-only in
  * Phase 1A — persistence lands with the IndexedDB settings store in Phase 1C
- * (never localStorage, per .clinerules/02-pwa-and-storage.md).
+ * (never the browser's synchronous key-value storage, per
+ * .clinerules/02-pwa-and-storage.md).
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>('night')

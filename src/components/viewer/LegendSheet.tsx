@@ -5,6 +5,8 @@ interface LegendSheetProps {
   open: boolean
   legend: Legend | null
   onClose: () => void
+  zIndex?: number
+  topLayer?: boolean
 }
 
 interface LegendSection {
@@ -13,7 +15,7 @@ interface LegendSection {
   entries: [string, string][]
 }
 
-export function LegendSheet({ open, legend, onClose }: LegendSheetProps) {
+export function LegendSheet({ open, legend, onClose, zIndex, topLayer }: LegendSheetProps) {
   const sections: LegendSection[] = legend
     ? [
         {
@@ -42,6 +44,8 @@ export function LegendSheet({ open, legend, onClose }: LegendSheetProps) {
       title="Legend / Line Decoder"
       subtitle="Decoded from unit-data/legend.json"
       onClose={onClose}
+      zIndex={zIndex}
+      topLayer={topLayer}
     >
       {!legend || isEmpty ? (
         <p className="sheet-empty">legend.json has no fluids, insulation or ISA prefix entries.</p>
@@ -62,7 +66,7 @@ export function LegendSheet({ open, legend, onClose }: LegendSheetProps) {
         ))
       )}
       <p className="safety-footer">
-        Line-number decoding on the equipment card arrives in Phase 1B.
+        Line numbers are decoded on the Tag Details screen and the equipment card.
       </p>
     </BottomSheet>
   )

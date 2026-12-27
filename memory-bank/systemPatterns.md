@@ -1,9 +1,10 @@
 # System Patterns — Ops Companion
 
-> Status note: the **Phase 1A** scaffold now exists (`index.html`, `vite.config.ts`, `src/`,
-> `scripts/`). Sections 1, 2, 7 and 9 below describe shipped code; sections 3–6, 8 are still
-> target patterns for Phases 1B/1C/2. See `phase-1a.md` for the concrete file map and
-> verification log.
+> Status note: **Phase 1A** (shell + 2D viewer) and **Phase 1B** (search drawer, compact card,
+> Tag Details, interlock modal, ASSETS directory, overlay stack) are shipped. Sections 1, 2, 4,
+> 5, 6, 7 and 9 describe shipped code; sections 3 (pin/edit unlock) and 8 (Three.js) are still
+> target patterns for Phases 1C/2. See `phase-1a.md` and `phase-1b.md` for file maps and
+> verification logs.
 
 ## Layered Architecture
 
@@ -41,6 +42,17 @@ src/components/pid/   src/components/   src/components/  src/components/ (shell)
   values are never persisted, so a sheet re-render at any zoom or DPI resolves the same pin.
 - Pin coordinates are read from the `sheets[]` entry whose `sheetId` matches the active sheet
   (`src/lib/pins.ts`) — never `sheets[0]`, because tags can sit on several sheets.
+- **Pin taps are resolved by the map, not by DOM hit boxes.** Markers keep
+  `interactive: false` (panning is never blocked) and `map.on('click')` picks the nearest pin
+  centre within 22 px (a 44 px target). PT-104 and PI-104 are ~20 px apart at full-sheet fit,
+  so DOM hit boxes would let the top marker swallow taps. `.tag-pin` **must stay
+  `position: absolute`** — overriding Leaflet's `.leaflet-marker-icon` with `relative` drops
+  markers into normal flow and every pin after the first drifts +22 px.
+- **Selection & clearance.** The selected pin is rebuilt as `.is-selected` (filled accent dot,
+  label stays visible at fit); other pins' labels still follow the `data-pin-labels` declutter.
+  When the docked card would cover the selected pin, `map.panBy([0, -delta], { animate: false })`
+  nudges the map using the card's **layout height** (`offsetHeight`) — `getBoundingClientRect()`
+  misreports it during the `sheet-in` translate.
 
 ### 2. Invert Sheet is CSS, scoped to the image layer only
 - Toggle applies `filter: invert(1) hue-rotate(180deg)` **only** to the drawing image layer
@@ -55,9 +67,15 @@ src/components/pid/   src/components/   src/components/  src/components/ (shell)
   `_tryAnimatedZoom` silently drops zoom requests while a zoom animation is in flight, which
   would lose fast thumb taps. `Fit` fits the sheet; `Reset` fits **and** turns Invert Sheet off.
 
-### 3. Locked Pin/Edit mode
+### 3. Locked Pin/Edit mode (Phase 1C)
 - One explicit `Locked → Unlocked` toggle gates all map mutation (drop/move pin, create custom
   tag, mark verification). Unlocked mode exposes `Undo Last Move` and `Copy Coords`.
+- Until 1C ships, `PIN MODE: LOCKED` is a static `<span aria-disabled="true">` badge in the
+  drawing toolbar — never a button, because a move that cannot be persisted would silently be
+  lost on reload.
+- The toolbar also carries the viewer-level **show inactive pins** icon toggle (off by
+  default); `pinsForSheet(tags, sheetId, { includeInactive })` drives it and inactive pins get
+  the dashed muted `.is-inactive` style.
 
 ### 4. Static JSON vs IndexedDB split
 - **JSON (read-only):** `manifest.json`, `tags.json`, `interlocks.json`, `legend.json`.
@@ -66,18 +84,41 @@ src/components/pid/   src/components/   src/components/  src/components/ (shell)
   recents. **`localStorage` is never used for user data** (~5 MB cap).
 - Effective tag = base JSON record merged with any IndexedDB override at read time.
 
-### 5. Search pipeline (no auto-jump)
-- `normalize(q)`: lowercase → strip spaces/hyphens/slashes → strip leading unit prefixes
-  (`100-`, `10-`, …) → the same normalization is precomputed for `tag`, `altTags`, `loop`.
-- Fields searched: `tag`, `altTags`, `loop`, `lineNumber`, `description`, `service`,
-  `interlocks`, `keywords` (bilingual EN/FR).
-- Results render as a scrollable bottom list; selection (never hover/auto) drives navigation.
-- Default predicate: `status === "active"`; `inactive`/`dismantled` require an explicit toggle.
+### 5. Search pipeline (shipped in 1B, no auto-jump)
+- Query is split on **whitespace first**, then each token is normalized twice: `plain`
+  (lowercase, separators stripped) and `id` (also strips a leading numeric unit prefix
+  `^\d+(?=[a-z])`, so `100-PT-104` → `pt104` while a bare loop `104` stays `104`).
+  `id` matches tag IDs / altTags / loops; `plain` matches line numbers, descriptions, service,
+  keywords and interlocks — keeping pipe sizes inside line numbers distinct.
+- Index (`buildSearchIndex`) is built once per tags array with those normalizations
+  precomputed. Token-AND match, rank per token (exact tag → tag prefix → tag contains →
+  altTag → tagPlain → loop → line → interlock → text), ties broken by pack order.
+- Interlock IDs: letter tokens (`i1040`) fuzzy-match; bare numeric tokens must equal the whole
+  interlock number, so `104` stays a loop query while `1040` finds the linked tags.
+- Results render as a scrollable bottom list; row tap jumps + opens the card, the multi-sheet
+  badge opens a sheet chooser. Nothing auto-jumps while typing.
+- Default predicate: `status === "active"`; `inactive`/`dismantled` require an explicit toggle
+  (off in both the search drawer and the ASSETS directory).
 
-### 6. Overlay stack + Android Back handling
-- A single ordered UI stack drives overlays: Search Drawer → Equipment Card → Interlock Sheet
-  → Lightbox. Each open pushes a `history.pushState` entry; `popstate` closes the topmost
-  overlay first and only exits the app when the stack is empty.
+### 6. Overlay stack + Android Back handling (shipped in 1B)
+- `src/ui/useOverlayStack.ts` keeps `layers: Layer[]` with kinds `search | card | details |
+  interlock | sheetChooser | legend | picker | settings`; push order is close order.
+- The stack depth mirrors `history.state.opsDepth`. Pushes happen only in event handlers
+  (`pushState({ opsDepth: n })`); the stack is popped **only** inside `popstate` by truncating
+  to `event.state.opsDepth`. Every close (X, backdrop, Esc, Android Back) calls
+  `history.back()`, so state can never desync (no double-tap, no accidental exit).
+- `push` de-duplicates: the same layer on top is a no-op (tapping the search bar twice never
+  stacks two drawers); `card → card` replaces in place at the same depth.
+- `dismissAll(then?)` = `history.go(-depth)` with the follow-up (jump + card) run from the
+  resulting `popstate`; `depth === 0` short-circuits so `history.go(0)` can never reload.
+- Esc is handled once in `App` (`closeTop()`); `BottomSheet` only owns focus, and takes
+  `topLayer` / `zIndex` / `variant` (`sheet | modal | search`) so stacked sheets paint and
+  behave in order.
+- Layout: render order = stack order with `z-index = 1000 + index * 10`. The compact card is
+  rendered inside `.app-main` (which is `isolation: isolate`) so it can never cover TopBar or
+  BottomNav; while the search drawer is on top, `AppShell` sets `data-top-layer="search"` to
+  lift the top bar to `z-index: 1001` and the drawer keeps a top offset
+  (`padding-top: calc(112px + safe-area)`) so the first result row is never hidden.
 
 ### 7. Two-tier PWA caching (Workbox via `vite-plugin-pwa`)
 - **Precache (tier 1):** app shell (`index.html`, JS, CSS), icons, `unit-data/*.json` and any
@@ -111,19 +152,26 @@ src/components/pid/   src/components/   src/components/  src/components/ (shell)
 - `PLOT` tab falls back to a placeholder when `manifest.sheets` contains no `type: "plot"` entry.
 - Missing images/JSON surface a readable empty state, never a blank screen.
 
-## Data Flow: Tag Lookup (target)
+## Data Flow: Tag Lookup (shipped in 1B; IndexedDB joins in 1C)
 
 ```text
-Search input
-  → normalize()  ──▶ index query (active-only unless toggled)
-  → result list ──tap──▶ openEquipmentCard(tag)
-        ├─ load base tag + IndexedDB overrides (notes/photos/pins/verification)
-        ├─ interlock chips ──▶ Interlock Sheet (interlocks.json: trigger → voting → actions)
-        ├─ off-page badge ──▶ setActiveSheet(sheetId) + center on [x, y]
-        ├─ LOCATE IN 3D    ──▶ Phase 2 viewer fly-to (location.meshName / coords3d)
-        ├─ sheet jump      ──▶ setActiveSheet() + center pin
-        └─ Add Field Note  ──▶ IndexedDB write (note / compressed photo)
+Top-bar input ──focus──▶ push('search')            ← real <input type="search">, focus stays in the bar
+  → tokenizeQuery + searchTags(index, query, {category, includeInactive})
+  → result row ──tap──▶ dismissAll(() => { jumpToSheet(sheet, {x,y,tag}); push('card') })
+  → multi-sheet badge ──▶ push('sheetChooser') ──tap sheet──▶ dismissAll(jump + card)
+  → card (docked in .app-main)
+        ├─ "Also on <sheet>" ──▶ jumpToSheet(...)         (card stays open, depth unchanged)
+        ├─ DETAILS →         ──▶ push('details')
+        │     ├─ interlock   ──▶ push('interlock') → modal (trigger / voting / actions / OPEN SHEET)
+        │     ├─ Sheets / off-page buttons ──▶ dismissAll(jump, x/y optional)
+        │     └─ LOCATE IN 3D ──▶ PhaseNotice stub (meshName or "no 3D mesh")
+        └─ LOCATE IN 3D      ──▶ PhaseNotice stub
+  → ASSETS row ──tap──▶ push('details')              (no jump; Back returns to the directory)
+  → pin tap on the map ──▶ nearest-pin hit test ──▶ push('card')  (card → card replaces in place)
 ```
+
+Still to join in 1C: base tag + IndexedDB overrides (notes / photos / pin overrides /
+verification), recents & watch-list, `Add Field Note / Photo`.
 
 ## Repository Layout
 
@@ -143,8 +191,8 @@ Search input
 │   ├── demo.py         generators for the synthetic pack (never shipped)
 │   ├── make_icons.py   Pillow-generated PWA icons (zero downloads)
 │   └── check-no-external-urls.mjs   exact-allowlist zero-CDN gate
-├── src/                React + TS app (see phase-1a.md for the file map)
-└── memory-bank/        this documentation
+├── src/                React + TS app (see phase-1a.md / phase-1b.md for the file maps)
+└── memory-bank/        this documentation (phase-1a.md, phase-1b.md = per-phase logs)
 ```
 
 Still to create (Phase 2): `public/unit-data/models/unit-dummy.glb`.
