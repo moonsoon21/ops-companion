@@ -7,6 +7,8 @@ import './styles/viewer.css'
 import './styles/search.css'
 import './styles/tags.css'
 import './styles/assets.css'
+import './styles/notes.css'
+import './styles/settings.css'
 import App from './App.tsx'
 
 const container = document.getElementById('root')

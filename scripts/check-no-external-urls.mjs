@@ -51,6 +51,14 @@ const EXACT_ALLOWLIST = new Map([
     'https://bit.ly/wb-precache',
     'Workbox console.warn text for precaching entries without revisions',
   ],
+  [
+    'https://tinyurl.com/y2uuvskb',
+    'Dexie error text, never fetched',
+  ],
+  [
+    'http://bit.ly/2kdckMn',
+    'Dexie error text, never fetched',
+  ],
 ])
 
 const URL_PATTERN = /https?:\/\/[^\s"'`<>)\\]*/gi

@@ -1,9 +1,10 @@
 # System Patterns — Ops Companion
 
-> Status note: **Phase 1A** (shell + 2D viewer) and **Phase 1B** (search drawer, compact card,
-> Tag Details, interlock modal, ASSETS directory, overlay stack) are shipped. Sections 1, 2, 4,
-> 5, 6, 7 and 9 describe shipped code; sections 3 (pin/edit unlock) and 8 (Three.js) are still
-> target patterns for Phases 1C/2. See `phase-1a.md` and `phase-1b.md` for file maps and
+> Status note: **Phase 1A** (shell + 2D viewer), **Phase 1B** (search drawer, compact card,
+> Tag Details, interlock modal, ASSETS directory, overlay stack) and **Phase 1C** (Dexie
+> persistence, Pin Edit mode, field notes & photos, lightbox, offline download, backup) are
+> shipped. Sections 1–7, 9 and 10 describe shipped code; section 8 (Three.js) is still the
+> Phase 2 target pattern. See `phase-1a.md`, `phase-1b.md` and `phase-1c.md` for file maps and
 > verification logs.
 
 ## Layered Architecture
@@ -67,22 +68,39 @@ src/components/pid/   src/components/   src/components/  src/components/ (shell)
   `_tryAnimatedZoom` silently drops zoom requests while a zoom animation is in flight, which
   would lose fast thumb taps. `Fit` fits the sheet; `Reset` fits **and** turns Invert Sheet off.
 
-### 3. Locked Pin/Edit mode (Phase 1C)
-- One explicit `Locked → Unlocked` toggle gates all map mutation (drop/move pin, create custom
-  tag, mark verification). Unlocked mode exposes `Undo Last Move` and `Copy Coords`.
-- Until 1C ships, `PIN MODE: LOCKED` is a static `<span aria-disabled="true">` badge in the
-  drawing toolbar — never a button, because a move that cannot be persisted would silently be
-  lost on reload.
-- The toolbar also carries the viewer-level **show inactive pins** icon toggle (off by
-  default); `pinsForSheet(tags, sheetId, { includeInactive })` drives it and inactive pins get
-  the dashed muted `.is-inactive` style.
+### 3. Locked Pin/Edit mode (shipped in 1C)
+- One explicit `PIN MODE: LOCKED ↔ UNLOCKED` **button** gates all map mutation. `pinModeUnlocked`
+  lives in `App`, is never persisted, and auto-relocks on tab change, sheet change, opening
+  Search and reload; unlocking closes the docked card and clears the armed pin + undo slot.
+- Unlocked = **tap-to-reposition** (no Leaflet `draggable`): tap a pin → arm it (amber banner
+  "Tap the new position for <TAG>"); tap the armed pin again → disarm; tap anywhere else → move
+  (`latLngToNorm`, clamped 0–1, saved to `pinOverrides`); tap an empty spot with nothing armed
+  → `CustomTagSheet` at that spot. Banner actions: `Cancel move`, `Undo last move`,
+  `Reset <TAG> to default`.
+- Overrides are applied at read time in `buildEffectiveTags` — `tags.json` is never written.
+  `Reset pin to default` also lives in Tag Details → Sheets (`MOVED IN FIELD` chip).
+- `data-pin-mode="unlocked"` + forced `data-pin-labels="on"` while unlocked; pins gain
+  `.is-armed` / `.is-moved` / `.is-local` (square cyan dot + LOCAL micro-badge).
+- **Do not compare pin pixels across lock/unlock** — the banner changes the map container height.
+- The toolbar also carries the viewer-level **show inactive pins** icon toggle (off by default,
+  persisted as `settings.includeInactivePins`); `pinsForSheet(tags, sheetId, { includeInactive })`
+  drives it and inactive pins get the dashed muted `.is-inactive` style.
 
-### 4. Static JSON vs IndexedDB split
+### 4. Static JSON vs IndexedDB split (shipped in 1C)
 - **JSON (read-only):** `manifest.json`, `tags.json`, `interlocks.json`, `legend.json`.
-- **IndexedDB (user data, `Dexie` or `idb`):** field notes, compressed photos (~1200px WebP/JPEG),
-  `customTags`, pin overrides (moved coords), `verificationStatus` overrides, watch-list,
-  recents. **`localStorage` is never used for user data** (~5 MB cap).
-- Effective tag = base JSON record merged with any IndexedDB override at read time.
+- **IndexedDB — Dexie 4.4.7, db `ops-companion`, `version(1)`** — 7 stores: `settings`
+  (key-value: `theme`, `includeInactivePins`), `recents` (cap 10), `pinned`,
+  `pinOverrides` (PK `[tag+sheetId]` → normalized x/y), `fieldNotes`, `photos` (≤1280 px JPEG
+  blob + ~320 px thumb + caption), `customTags` (`local: true`).
+- **Browser key-value storage is never used** (~5 MB cap; `grep localStorage|sessionStorage`
+  over `src/` + `index.html` must stay 0). Dexie 4 does not touch it either.
+- Effective tag = base JSON record + `customTags` + `pinOverrides` merged at read time in
+  `src/lib/effectiveTags.ts` (`buildEffectiveTags`), called **once** in `App.tsx`; the result
+  feeds the search index, ASSETS, pins, card and details. `tags.json` is never written.
+- `getDb()` is lazy and every `src/db/opsRepo.ts` call returns a `RepoResult` — an IndexedDB
+  failure (quota, private mode, missing API) degrades to a notice, never a crash.
+- Backup: one versioned JSON (`ops-companion-backup` v1) with photos as base64 data URLs;
+  import validates + decodes to Blobs **before** a single `rw` transaction (merge | replace).
 
 ### 5. Search pipeline (shipped in 1B, no auto-jump)
 - Query is split on **whitespace first**, then each token is normalized twice: `plain`
@@ -100,9 +118,13 @@ src/components/pid/   src/components/   src/components/  src/components/ (shell)
 - Default predicate: `status === "active"`; `inactive`/`dismantled` require an explicit toggle
   (off in both the search drawer and the ASSETS directory).
 
-### 6. Overlay stack + Android Back handling (shipped in 1B)
+### 6. Overlay stack + Android Back handling (shipped in 1B, extended in 1C)
 - `src/ui/useOverlayStack.ts` keeps `layers: Layer[]` with kinds `search | card | details |
-  interlock | sheetChooser | legend | picker | settings`; push order is close order.
+  interlock | sheetChooser | legend | picker | settings | customTag | lightbox`; push order is
+  close order (the photo **lightbox** is always last/topmost).
+- `push` computes its depth from **`history.state.opsDepth`** (never a stale `layers.length`
+  closure), so a push issued from a `popstate` follow-up (`dismissAll`, `closeTopThen`) lands on
+  the right depth. `closeTopThen(then)` closes the top layer and runs `then` after `popstate`.
 - The stack depth mirrors `history.state.opsDepth`. Pushes happen only in event handlers
   (`pushState({ opsDepth: n })`); the stack is popped **only** inside `popstate` by truncating
   to `event.state.opsDepth`. Every close (X, backdrop, Esc, Android Back) calls
@@ -134,8 +156,10 @@ src/components/pid/   src/components/   src/components/  src/components/ (shell)
 - **Runtime cache-first (tier 2):** `/\/unit-data\/drawings\/.*\.png$/i` → `CacheFirst`, cache
   `drawings-v1`, `maxEntries: 32`, `cacheableResponse.statuses: [0, 200]`, plus
   `globIgnores: ['**/unit-data/drawings/**']` so large sheets can never enter precache.
-  A Settings "Download All Sheets Offline" button (Phase 1C) warms this cache for every sheet in
-  `manifest.json`.
+  The Settings **"Download All Sheets Offline"** button (1C) warms this cache for every sheet in
+  `manifest.json` (`src/lib/offlineSheets.ts`): sequential `fetch(..., { cache: 'no-store' })`,
+  `res.ok` required per sheet, progress `n/total`, `Retry failed (n)`, and a brief poll
+  (`countCachedSheetsSettled`) because Cache Storage can lag the service-worker response.
 - `devOptions.enabled: false` — verify the service worker with `npm run preview`.
 
 ### 8. Three.js conventions (Phase 2)
@@ -170,8 +194,31 @@ Top-bar input ──focus──▶ push('search')            ← real <input typ
   → pin tap on the map ──▶ nearest-pin hit test ──▶ push('card')  (card → card replaces in place)
 ```
 
-Still to join in 1C: base tag + IndexedDB overrides (notes / photos / pin overrides /
-verification), recents & watch-list, `Add Field Note / Photo`.
+Joined in 1C: effective tags = base JSON + `customTags` + `pinOverrides` (`buildEffectiveTags`
+in `App.tsx`), recents recorded on every `openCard` / `openDetails`, pinned toggled from the
+card / details star, `FieldNotesPhotos` (note + photo) inside Tag Details, and the lightbox
+pushed as the topmost layer.
+
+## 10. Local persistence (Dexie 4.4.7, shipped in 1C)
+
+- `src/db/opsDb.ts` — `class OpsDatabase extends Dexie` with `this.version(1).stores({...})`
+  (7 stores, see §4). Table instances are assigned by Dexie when `stores()` runs in the
+  constructor; `getDb()` is lazy so a browser without `indexedDB` never throws at import.
+- `src/db/opsRepo.ts` — the only place that touches Dexie: `loadSnapshot()` and typed CRUD,
+  every call wrapped in try/catch returning `{ ok, value } | { ok: false, error }`
+  (`describeDbError` maps Quota / MissingAPI / InvalidState / VersionError / Constraint /
+  Blocked to actionable text). Multi-store writes (`deleteCustomTagCascade`, `applyBackup`,
+  `clearAll`) run in one `rw` transaction.
+- `src/db/OpsDataContext.tsx` — provider mounted **above** `ThemeProvider`; holds settings,
+  recents, pinned, overrides, notes, customTags, photoCount; `updateSetting` is optimistic
+  (theme flips even if storage fails) with a dirty-key guard so a late hydration cannot
+  overwrite a choice made during boot; `refresh()` re-hydrates everything after import/clear.
+- `src/theme/ThemeContext.tsx` is a pure view over `settings.theme` (night default; `index.html`
+  still paints `#0B0F14`).
+- Photos: `src/lib/photos.ts` (createImageBitmap → canvas → JPEG q0.75 ≤1280 px + thumb ≤320 px);
+  thumbnails and the lightbox each own object URLs revoked on unmount/list change.
+- Backup: `src/lib/backup.ts` — `parseBackup` validates + decodes every photo to a Blob before
+  `applyBackup` opens its `rw` transaction; export revokes its blob URL after 5 s.
 
 ## Repository Layout
 

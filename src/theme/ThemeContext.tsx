@@ -1,12 +1,5 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react'
+import { useOpsData } from '../db/OpsDataContext'
 import type { ThemeMode } from '../types/unitData'
 
 const THEME_COLORS: Record<ThemeMode, string> = {
@@ -22,13 +15,15 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 /**
- * Dark ("night") is always the cold-boot default. The toggle is session-only in
- * Phase 1A — persistence lands with the IndexedDB settings store in Phase 1C
- * (never the browser's synchronous key-value storage, per
- * .clinerules/02-pwa-and-storage.md).
+ * Night is the cold-boot default (`index.html` paints `#0B0F14` and sets
+ * `data-theme="night"`). The persisted choice lives in the Dexie `settings`
+ * store — never in the browser's synchronous key-value storage
+ * (.clinerules/02-pwa-and-storage.md). Because the theme is derived from the
+ * store, a backup import or "Clear Local Data" re-hydrates it immediately.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<ThemeMode>('night')
+  const { settings, updateSetting } = useOpsData()
+  const theme = settings.theme
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -37,8 +32,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme])
 
   const toggleTheme = useCallback(() => {
-    setTheme((current) => (current === 'night' ? 'day' : 'night'))
-  }, [])
+    const next: ThemeMode = theme === 'night' ? 'day' : 'night'
+    void updateSetting('theme', next)
+  }, [theme, updateSetting])
 
   const value = useMemo<ThemeContextValue>(() => ({ theme, toggleTheme }), [theme, toggleTheme])
 

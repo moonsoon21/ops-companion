@@ -1,0 +1,299 @@
+/* Field notes + photos + lightbox (Phase 1C) — IndexedDB-backed. */
+
+.field-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-note__label {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.field-note__input {
+  width: 100%;
+  min-height: 84px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.field-note__input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.field-note__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.field-note__status {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.field-note__hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.field-note__error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+/* Visually hidden file inputs — still clickable and scriptable for tests. */
+.photo-input,
+.settings-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.photo-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.photo-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.photo-block__count {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.photo-tile__open {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.photo-tile__open img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-tile__placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--surface-3);
+}
+
+.photo-tile__caption {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.photo-tile__delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--backdrop);
+  color: var(--text);
+}
+
+.photo-tile__confirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  background: var(--backdrop);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.photo-tile__confirm-cancel,
+.photo-tile__confirm-delete {
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.photo-tile__confirm-delete {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #1a0505;
+}
+
+/* ---------- Full-screen lightbox (topmost layer) ---------- */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: rgba(4, 7, 10, 0.97);
+  color: #e8eef5;
+  touch-action: none;
+}
+
+.lightbox__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+}
+
+.lightbox__bar--bottom {
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.lightbox__titles {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.lightbox__titles strong {
+  overflow: hidden;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lightbox__titles span {
+  color: rgba(232, 238, 245, 0.6);
+  font-size: 11px;
+}
+
+.lightbox__stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.lightbox__image {
+  max-width: 100%;
+  max-height: 100%;
+  transform-origin: center center;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.lightbox__message {
+  padding: 16px;
+  color: rgba(232, 238, 245, 0.72);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.lightbox__caption-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e8eef5;
+  font-size: 12.5px;
+}
+
+.lightbox__caption-error {
+  color: #fca5a5;
+  font-size: 11px;
+}
+
+.lightbox .icon-button {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  color: #e8eef5;
+}
+
+.lightbox .action-button--ghost {
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #e8eef5;
+}

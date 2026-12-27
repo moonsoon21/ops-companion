@@ -39,6 +39,11 @@
   --pin-selected-glow: rgba(249, 140, 46, 0.55);
   --pin-inactive-ring: #6b7c8f;
 
+  /* Local (IndexedDB-only) tags — cyan, never the accent orange. */
+  --local: #38bdf8;
+  --local-soft: rgba(56, 189, 248, 0.16);
+  --local-border: rgba(56, 189, 248, 0.5);
+
   --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 
@@ -83,4 +88,8 @@
   --pin-label-text: #0b1220;
   --pin-selected-glow: rgba(194, 65, 12, 0.45);
   --pin-inactive-ring: #64748b;
+
+  --local: #0369a1;
+  --local-soft: rgba(3, 105, 161, 0.12);
+  --local-border: rgba(3, 105, 161, 0.45);
 }

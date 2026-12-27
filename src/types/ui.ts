@@ -14,3 +14,13 @@ export interface FocusRequest {
   y: number
   nonce: number
 }
+
+/**
+ * Single-level undo slot for a field pin move. `previous` is the override that
+ * was in place before the move (`null` → the pin sat at its `tags.json` spot).
+ */
+export interface PinMoveUndo {
+  tag: string
+  sheetId: string
+  previous: { x: number; y: number } | null
+}

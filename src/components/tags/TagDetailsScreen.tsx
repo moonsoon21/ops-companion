@@ -1,23 +1,39 @@
-import { ArrowLeft, ArrowUpRight, Box, FileText, Lock } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Box, FileText, Lock, Star, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useOpsData } from '../../db/OpsDataContext'
+import { listPhotos } from '../../db/opsRepo'
 import { resolveInterlocks } from '../../lib/interlocks'
 import { formatCoords, tagSheetEntries } from '../../lib/tags'
 import type { Interlock, Legend, Manifest, TagRecord } from '../../types/unitData'
 import { AlarmRangeBar } from './AlarmRangeBar'
+import { FieldNotesPhotos } from './FieldNotesPhotos'
 import { InterlockCard } from './InterlockCard'
 import { LineSpecChips } from './LineSpecChips'
 import { PhaseNotice } from './PhaseNotice'
-import { CopyButton, FailActionBadge, HazardChip, StatusPill, TypeChip } from './TagBits'
+import {
+  CopyButton,
+  FailActionBadge,
+  HazardChip,
+  LocalBadge,
+  StatusPill,
+  TypeChip,
+} from './TagBits'
 
 interface TagDetailsScreenProps {
   tag: TagRecord
   manifest: Manifest
   interlocks: Interlock[]
   legend: Legend | null
+  /** True for a tag that exists only in IndexedDB (customTags). */
+  local?: boolean
   zIndex: number
   onClose: () => void
   onOpenInterlock: (id: string) => void
   onJumpSheet: (sheetId: string, coords?: { x?: number | null; y?: number | null }) => void
+  /** Opens the topmost lightbox layer for a stored photo. */
+  onOpenPhoto: (photoId: string) => void
+  /** Called after a local tag (and its cascade) was deleted — clears the stack. */
+  onLocalTagDeleted?: () => void
 }
 
 /**
@@ -32,12 +48,21 @@ export function TagDetailsScreen({
   manifest,
   interlocks,
   legend,
+  local = false,
   zIndex,
   onClose,
   onOpenInterlock,
   onJumpSheet,
+  onOpenPhoto,
+  onLocalTagDeleted,
 }: TagDetailsScreenProps) {
   const [locateNotice, setLocateNotice] = useState(false)
+  const { pinned, togglePinned, notes, overrides, resetOverride, deleteCustomTag } = useOpsData()
+  const isPinned = pinned.some((row) => row.tag === tag.tag)
+  const hasNote = notes.some((row) => row.tag === tag.tag)
+  const [deletePrompt, setDeletePrompt] = useState<{ photos: number; note: boolean } | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const sheetEntries = useMemo(() => tagSheetEntries(tag, manifest), [tag, manifest])
   const resolved = useMemo(() => resolveInterlocks(tag, interlocks), [tag, interlocks])
@@ -58,6 +83,34 @@ export function TagDetailsScreen({
     onJumpSheet(primary.sheet.id, { x: primary.ref.x, y: primary.ref.y })
   }
 
+  const askDeleteLocal = async () => {
+    setDeleteError(null)
+    const result = await listPhotos(tag.tag)
+    setDeletePrompt({ photos: result.ok ? result.value.length : 0, note: hasNote })
+  }
+
+  const confirmDeleteLocal = async () => {
+    setDeleteBusy(true)
+    setDeleteError(null)
+    const result = await deleteCustomTag(tag.tag)
+    setDeleteBusy(false)
+    if (!result.ok) {
+      setDeleteError(result.error)
+      return
+    }
+    setDeletePrompt(null)
+    onLocalTagDeleted?.()
+  }
+
+  const deleteSummary = deletePrompt
+    ? [
+        deletePrompt.note ? 'its field note' : null,
+        deletePrompt.photos > 0
+          ? `${deletePrompt.photos} photo${deletePrompt.photos === 1 ? '' : 's'}`
+          : null,
+      ].filter((part): part is string => Boolean(part))
+    : []
+
   return (
     <section
       className="details-screen"
@@ -77,7 +130,18 @@ export function TagDetailsScreen({
         <section className="details-head">
           <p className="details-head__tag">
             <span>{tag.tag}</span>
+            {local ? <LocalBadge /> : null}
             <CopyButton value={tag.tag} label="Copy tag" />
+            <button
+              type="button"
+              className={`icon-button icon-button--compact star-button${isPinned ? ' is-pinned' : ''}`}
+              aria-pressed={isPinned}
+              aria-label={isPinned ? `Unpin ${tag.tag}` : `Pin ${tag.tag} to watch-list`}
+              title={isPinned ? 'Remove from pinned' : 'Pin to watch-list'}
+              onClick={() => void togglePinned(tag.tag)}
+            >
+              <Star size={18} aria-hidden="true" fill={isPinned ? 'currentColor' : 'none'} />
+            </button>
           </p>
           <p className="details-head__desc">{tag.description}</p>
           <p className="details-head__meta">
@@ -99,6 +163,52 @@ export function TagDetailsScreen({
             ) : null}
           </div>
         </section>
+
+        {local ? (
+          <section className="details-section details-local">
+            <p className="details-muted">
+              Local tag — added on this device, not in tags.json. Unverified.
+            </p>
+            {deletePrompt ? (
+              <div className="danger-confirm" role="group" aria-label="Confirm delete local tag">
+                <p className="danger-confirm__text">
+                  Delete {tag.tag} from this device
+                  {deleteSummary.length > 0 ? ` — this also removes ${deleteSummary.join(' and ')}` : ''}?
+                </p>
+                <button
+                  type="button"
+                  className="action-button action-button--ghost"
+                  disabled={deleteBusy}
+                  onClick={() => setDeletePrompt(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="action-button action-button--danger"
+                  disabled={deleteBusy}
+                  onClick={() => void confirmDeleteLocal()}
+                >
+                  {deleteBusy ? 'Deleting…' : 'Delete tag'}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="action-button action-button--danger"
+                onClick={() => void askDeleteLocal()}
+              >
+                <Trash2 size={16} aria-hidden="true" />
+                <span>Delete local tag</span>
+              </button>
+            )}
+            {deleteError ? (
+              <p className="field-note__error" role="alert">
+                {deleteError}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
 
         <AlarmRangeBar tag={tag} />
 
@@ -168,21 +278,42 @@ export function TagDetailsScreen({
             </p>
           ) : (
             <ul className="jump-list">
-              {sheetEntries.map(({ sheet, ref }) => (
-                <li key={sheet.id}>
-                  <button
-                    type="button"
-                    className="jump-button"
-                    onClick={() => onJumpSheet(sheet.id, { x: ref.x, y: ref.y })}
-                  >
-                    <span className="jump-button__main">
-                      <span className="jump-button__id">{sheet.id}</span>
-                      <span className="jump-button__title">{sheet.title}</span>
-                    </span>
-                    <ArrowUpRight size={16} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
+              {sheetEntries.map(({ sheet, ref }) => {
+                const override =
+                  overrides.find((row) => row.tag === tag.tag && row.sheetId === sheet.id) ?? null
+                return (
+                  <li key={sheet.id}>
+                    <button
+                      type="button"
+                      className="jump-button"
+                      onClick={() => onJumpSheet(sheet.id, { x: ref.x, y: ref.y })}
+                    >
+                      <span className="jump-button__main">
+                        <span className="jump-button__id">
+                          {sheet.id}
+                          {override ? (
+                            <span className="tag-chip tag-chip--warn jump-button__moved">
+                              MOVED IN FIELD
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="jump-button__title">{sheet.title}</span>
+                      </span>
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </button>
+                    {override ? (
+                      <button
+                        type="button"
+                        className="jump-reset"
+                        onClick={() => void resetOverride(tag.tag, sheet.id)}
+                        aria-label={`Reset pin for ${tag.tag} on ${sheet.id} to its tags.json position`}
+                      >
+                        Reset pin to default
+                      </button>
+                    ) : null}
+                  </li>
+                )
+              })}
             </ul>
           )}
         </section>
@@ -249,10 +380,7 @@ export function TagDetailsScreen({
               <p className="details-note__text">{tag.fieldNotes}</p>
             </div>
           ) : null}
-          <p className="details-muted details-muted--boxed">
-            Field notes and photo capture arrive in Phase 1C (IndexedDB). Nothing is stored or
-            uploaded in this build.
-          </p>
+          <FieldNotesPhotos tag={tag} onOpenPhoto={onOpenPhoto} />
         </section>
       </div>
 

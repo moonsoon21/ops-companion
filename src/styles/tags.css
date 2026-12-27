@@ -788,6 +788,102 @@
   font-size: 11.5px;
 }
 
+/* ---------- LOCAL badge + watch-list star (Phase 1C) ---------- */
+
+.local-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid var(--local-border);
+  border-radius: 4px;
+  background: var(--local-soft);
+  color: var(--local);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+}
+
+.local-badge--compact {
+  padding: 0 4px;
+  font-size: 8.5px;
+}
+
+.star-button {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.star-button.is-pinned {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* "MOVED IN FIELD" marker + reset action inside the Sheets list. */
+.jump-button__moved {
+  margin-left: 6px;
+  font-size: 8.5px;
+  vertical-align: 1px;
+}
+
+.jump-reset {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.jump-reset:active {
+  background: var(--surface-3);
+}
+
+.details-local {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- Shared danger action + two-step confirm ---------- */
+
+.action-button--danger {
+  border-color: var(--danger);
+  background: transparent;
+  color: var(--danger);
+}
+
+.action-button--danger:active {
+  background: rgba(248, 113, 113, 0.14);
+}
+
+.danger-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  background: rgba(248, 113, 113, 0.08);
+}
+
+.danger-confirm__text {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tag-card,
   .details-screen {

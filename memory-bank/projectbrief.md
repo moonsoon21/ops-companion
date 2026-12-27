@@ -45,7 +45,7 @@ interlocks, and line specs across:
 
 | Phase | Scope |
 |-------|-------|
-| **Phase 1** | P&ID + PLOT viewers, search, equipment card, interlocks, field notes/photos, custom tags, PWA offline, backup. `3D` tab is a **graceful placeholder**. Split into **1A** (shell + viewer, shipped), **1B** (search, card, Tag Details, interlock modal, ASSETS, Back stack — shipped), **1C** (Dexie persistence, notes/photos, pin unlock, offline download, backup). |
+| **Phase 1** | P&ID + PLOT viewers, search, equipment card, interlocks, field notes/photos, custom tags, PWA offline, backup. `3D` tab is a **graceful placeholder**. Split into **1A** (shell + viewer — shipped), **1B** (search, card, Tag Details, interlock modal, ASSETS, Back stack — shipped), **1C** (Dexie persistence, notes/photos, pin unlock + custom tags, offline download, backup — shipped). |
 | **Phase 2** | Three.js viewer: `.glb` blockout, `OrbitControls`, deck selector/filter, named-mesh highlighting, camera fly-to, `Raycaster` pin placement when unlocked. |
 
 ## Explicit Non-Goals
@@ -79,3 +79,8 @@ different `unit-data/` folder can be swapped in.
 - A tag such as `PT-104` is reachable in ≤3 interactions from cold start.
 - Pins survive reload (IndexedDB), notes/photos export & re-import intact.
 - No network request other than to the local origin.
+
+_Status after 1C:_ all four are demonstrated in headless Firefox at 393×852 and 412×915
+(pins/notes/photos/overrides/local tags persist across reload, backup round-trips through
+Clear Local Data, `drawings-v1` holds all 3 sheets) and `npm run verify:urls` exits 0. The
+real-device install / Airplane-Mode pass is the remaining open check.

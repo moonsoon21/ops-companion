@@ -15,6 +15,8 @@ import { AssetRow } from './AssetRow'
 interface AssetsDirectoryProps {
   tags: TagRecord[]
   index: SearchDoc[]
+  /** Local-only tag ids (customTags) — rows get the LOCAL badge. */
+  localTagIds: ReadonlySet<string>
   onOpenTag: (tagId: string) => void
 }
 
@@ -24,13 +26,17 @@ interface AssetsDirectoryProps {
  * "Show Inactive / Dismantled" switch (C-901 and P-009A stay hidden until it
  * is turned on). Chips show dataset counts; the list respects the toggle.
  */
-export function AssetsDirectory({ tags, index, onOpenTag }: AssetsDirectoryProps) {
+export function AssetsDirectory({ tags, index, localTagIds, onOpenTag }: AssetsDirectoryProps) {
   const [category, setCategory] = useState<AssetCategoryFilter>('all')
   const [includeInactive, setIncludeInactive] = useState(false)
   const [query, setQuery] = useState('')
 
   const counts = useMemo(() => categoryCounts(tags), [tags])
   const statuses = useMemo(() => statusCounts(tags), [tags])
+  const localCount = useMemo(
+    () => tags.filter((tag) => localTagIds.has(tag.tag)).length,
+    [tags, localTagIds],
+  )
   const matches = useMemo(
     () => searchTags(index, query, { category, includeInactive }),
     [index, query, category, includeInactive],
@@ -42,7 +48,8 @@ export function AssetsDirectory({ tags, index, onOpenTag }: AssetsDirectoryProps
       <header className="assets-directory__head">
         <h1 className="assets-directory__title">ASSETS DIRECTORY</h1>
         <p className="assets-directory__subtitle">
-          {tags.length} tags from unit-data/tags.json · {counts.all} in the register
+          {tags.length - localCount} tags from unit-data/tags.json
+          {localCount > 0 ? ` · ${localCount} local` : ''} · {counts.all} in the register
         </p>
       </header>
 
@@ -97,7 +104,12 @@ export function AssetsDirectory({ tags, index, onOpenTag }: AssetsDirectoryProps
             </h2>
             <ul className="assets-list">
               {group.tags.map((tag) => (
-                <AssetRow key={tag.tag} tag={tag} onOpen={() => onOpenTag(tag.tag)} />
+                <AssetRow
+                  key={tag.tag}
+                  tag={tag}
+                  local={localTagIds.has(tag.tag)}
+                  onOpen={() => onOpenTag(tag.tag)}
+                />
               ))}
             </ul>
           </section>

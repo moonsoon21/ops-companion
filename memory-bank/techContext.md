@@ -9,7 +9,7 @@
 | Icons | `lucide-react` | Bundled locally, never a CDN font/icon request |
 | 2D viewer | Leaflet with `L.CRS.Simple` | Single active sheet overlay, pins as overlay layer |
 | 3D viewer (Phase 2) | Three.js (`GLTFLoader`, `OrbitControls`, `Raycaster`) | Y-up, 1 unit = 1 m, mesh-name lookup |
-| Local persistence | IndexedDB via `Dexie` **or** `idb` | Never `localStorage` for user data |
+| Local persistence | **Dexie 4.4.7** (`dexie ^4.4.7`, installed in 1C) | `ops-companion` DB, 7 stores, `version(1)`; never `localStorage` for user data |
 | PWA / offline | `vite-plugin-pwa` (Workbox) | Two-tier caching, see `.clinerules/02-pwa-and-storage.md` |
 
 **Heavy dependencies require asking first** (`.clinerules/01-architecture.md`).
@@ -30,6 +30,9 @@ own local server. Build strictly against the synthetic pack in `public/unit-data
   412×915. No Playwright/Selenium/geckodriver is installed; the 1B verification used a
   throw-away `/tmp` harness (Node same-origin proxy → iframe page with a multi-step scenario
   runner → `/__report` POST, held open by a `/hold?ms=` image). It is not committed.
+- The 1C harness lives in `/tmp/ops-harness` (Node static server for `dist/` + scenario runner
+  + `run.sh <w> <h>`; fresh Firefox profile per run). It is not committed — the 3 service-worker
+  scenarios need `dist/`, so run `npm run build` before it.
 - Project scaffolded in Phase 1A: `package.json`, `vite.config.ts`, `tsconfig*.json`,
   `index.html`, `src/`, `scripts/`, `public/icons/`.
 
@@ -40,12 +43,15 @@ own local server. Build strictly against the synthetic pack in `public/unit-data
 | `react` / `react-dom` | 19.3.1 | `vite` | 8.4.6 |
 | `leaflet` | 1.9.4 | `@vitejs/plugin-react` | 6.4.0 |
 | `lucide-react` | 1.96.0 | `vite-plugin-pwa` | 2.0.0 |
-| `typescript` | 7.1.2 | `@types/leaflet` | 1.9.23 |
-| `@types/react` | 19.3.4 | `@types/react-dom` | 19.3.0 |
-| `@types/node` | 26.6.12 | | |
+| `dexie` | 4.4.7 | `@types/leaflet` | 1.9.23 |
+| `typescript` | 7.1.2 | `@types/react` | 19.3.4 |
+| `@types/react-dom` | 19.3.0 | `@types/node` | 26.6.12 |
 
-Not installed on purpose: Dexie (Phase 1C), Three.js (Phase 2), Tailwind (CSS custom properties
-chosen), any font package, any test runner.
+Not installed on purpose: `dexie-react-hooks` (plain context/hooks instead), Three.js (Phase 2),
+Tailwind (CSS custom properties chosen), any font package, any test runner.
+
+Bundle after 1C (vite 8.4.6): `dist/assets/index-*.js` 592.41 kB (gzip 179.91 kB) — Dexie adds
+~70 kB and trips Vite's 500 kB chunk warning (build still exits 0).
 
 ### Styling / font decision
 
@@ -115,8 +121,10 @@ python3 scripts/make_icons.py        # regenerate public/icons/*.png (Pillow onl
 (`{direction:"from"|"to", label, sheetId, x, y}`), `isolation`
 (`{upstream, downstream, bypass, drain, vent} | null`), `sourceRev`, `fieldNotes`.
 
-App-side (IndexedDB) fields to model in TS: `verificationStatus`
-(`source-unverified|field-verified|modified-in-field`), user notes, photos, custom pins.
+App-side (IndexedDB) data is modelled in `src/db/opsDb.ts` (`SettingRow`, `RecentRow`,
+`PinnedRow`, `PinOverrideRow`, `FieldNoteRow`, `PhotoRow`, `CustomTagRow`) — local tags get
+`verificationStatus: 'source-unverified'` and `sourceRev: 'LOCAL'` when expanded to a
+`TagRecord`; user notes, photos and pin overrides live only in those stores.
 
 ### Interlock record
 `{ id, trigger, voting, actions[], sourceSheet }`

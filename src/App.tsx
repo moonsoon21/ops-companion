@@ -4,26 +4,30 @@ import { AssetsDirectory } from './components/assets/AssetsDirectory'
 import { EmptyState } from './components/common/EmptyState'
 import { SearchDrawer } from './components/search/SearchDrawer'
 import { SheetChooserSheet } from './components/search/SheetChooserSheet'
+import { SettingsSheet } from './components/settings/SettingsSheet'
 import { AppShell } from './components/shell/AppShell'
 import { BottomNav } from './components/shell/BottomNav'
 import { TopBar } from './components/shell/TopBar'
 import { InterlockModal } from './components/tags/InterlockModal'
+import { PhotoLightbox } from './components/tags/PhotoLightbox'
 import { TagCardSheet } from './components/tags/TagCardSheet'
 import { TagDetailsScreen } from './components/tags/TagDetailsScreen'
 import { ThreeDPlaceholder } from './components/tabs/ThreeDPlaceholder'
+import { CustomTagSheet } from './components/viewer/CustomTagSheet'
 import { DrawingTab } from './components/viewer/DrawingTab'
 import { LegendSheet } from './components/viewer/LegendSheet'
-import { SettingsStubSheet } from './components/viewer/SettingsStubSheet'
 import { SheetPickerSheet } from './components/viewer/SheetPickerSheet'
+import { OpsDataProvider, useOpsData, type CustomTagInput } from './db/OpsDataContext'
 import { UnitDataProvider, useUnitData } from './data/UnitDataContext'
 import { categoryCounts, type AssetCategoryFilter } from './lib/catalog'
+import { buildEffectiveTags } from './lib/effectiveTags'
 import { interlockById } from './lib/interlocks'
 import { buildSearchIndex } from './lib/search'
 import { sheetById, sheetTabFor, sheetsOfType } from './lib/sheets'
 import { findTag, primarySheetEntry, tagSheetRef } from './lib/tags'
 import { ThemeProvider } from './theme/ThemeContext'
 import type { Sheet, SheetType, TabId, TagRecord } from './types/unitData'
-import type { FocusRequest } from './types/ui'
+import type { FocusRequest, PinMoveUndo } from './types/ui'
 import { useOverlayStack, type Layer } from './ui/useOverlayStack'
 
 const NO_TAGS: TagRecord[] = []
@@ -31,25 +35,67 @@ const NO_SHEETS: Sheet[] = []
 
 function Shell() {
   const { state, reload } = useUnitData()
+  const {
+    settings,
+    recents,
+    pinned,
+    overrides,
+    customTags,
+    updateSetting,
+    recordRecent,
+    saveOverride,
+    resetOverride,
+    addCustomTag,
+  } = useOpsData()
+
   const [activeTab, setActiveTab] = useState<TabId>('pid')
   const [sheetByType, setSheetByType] = useState<Record<SheetType, string | null>>({
     pid: null,
     plot: null,
   })
-  const [includeInactivePins, setIncludeInactivePins] = useState(false)
   const [selectedTagOverride, setSelectedTagOverride] = useState<string | null>(null)
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchCategory, setSearchCategory] = useState<AssetCategoryFilter>('all')
   const [searchIncludeInactive, setSearchIncludeInactive] = useState(false)
+  const [pinModeUnlocked, setPinModeUnlocked] = useState(false)
+  const [armedTag, setArmedTag] = useState<string | null>(null)
+  const [lastMove, setLastMove] = useState<PinMoveUndo | null>(null)
 
   const stack = useOverlayStack()
   const focusNonceRef = useRef(0)
 
   const data = state.status === 'ready' ? state.data : null
-  const tags = useMemo(() => data?.tags ?? NO_TAGS, [data])
+  const baseTags = useMemo(() => data?.tags ?? NO_TAGS, [data])
+
+  // Effective tags = read-only tags.json + local customTags + field pin
+  // overrides, merged at read time (tags.json is never mutated).
+  const effective = useMemo(
+    () => buildEffectiveTags(baseTags, customTags, overrides),
+    [baseTags, customTags, overrides],
+  )
+  const tags = effective.tags
+  const localTagIds = effective.localTagIds
+  const overriddenKeys = effective.overriddenKeys
+  const includeInactivePins = settings.includeInactivePins
+
   const searchIndex = useMemo(() => buildSearchIndex(tags), [tags])
   const searchCounts = useMemo(() => categoryCounts(tags), [tags])
+
+  const pinnedTags = useMemo(
+    () =>
+      pinned
+        .map((row) => findTag(tags, row.tag))
+        .filter((tag): tag is TagRecord => tag !== null),
+    [pinned, tags],
+  )
+  const recentTags = useMemo(
+    () =>
+      recents
+        .map((row) => findTag(tags, row.tag))
+        .filter((tag): tag is TagRecord => tag !== null),
+    [recents, tags],
+  )
 
   const activeDrawingType: SheetType | null =
     activeTab === 'pid' || activeTab === 'plot' ? activeTab : null
@@ -102,6 +148,13 @@ function Shell() {
     setSearchIncludeInactive(false)
   }, [searchLayerOpen])
 
+  // Pin Edit mode is never sticky: relock on tab or sheet change (and always on
+  // reload), and drop the armed pin + single-level undo slot with it.
+  useEffect(() => {
+    setPinModeUnlocked(false)
+    setArmedTag(null)
+    setLastMove(null)
+  }, [activeTab, activeSheet?.id])
 
   /* ---------- Navigation: jump + overlay layers ---------- */
 
@@ -131,22 +184,29 @@ function Shell() {
     [data],
   )
 
-  const openSearch = useCallback(() => stack.push({ kind: 'search' }), [stack])
+  // Opening search always relocks Pin Edit mode (a thumb on the keyboard must
+  // never leave the sheet in edit mode).
+  const openSearch = useCallback(() => {
+    setPinModeUnlocked(false)
+    stack.push({ kind: 'search' })
+  }, [stack])
 
   const openCard = useCallback(
     (tagId: string) => {
       setSelectedTagOverride(tagId)
+      recordRecent(tagId)
       stack.push({ kind: 'card', tag: tagId })
     },
-    [stack],
+    [recordRecent, stack],
   )
 
   const openDetails = useCallback(
     (tagId: string) => {
       setSelectedTagOverride(tagId)
+      recordRecent(tagId)
       stack.push({ kind: 'details', tag: tagId })
     },
-    [stack],
+    [recordRecent, stack],
   )
 
   const openInterlock = useCallback((id: string) => stack.push({ kind: 'interlock', id }), [stack])
@@ -242,6 +302,83 @@ function Shell() {
     [stack],
   )
 
+  /* ---------- Pin Edit mode (locked by default on every load) ---------- */
+
+  const togglePinMode = useCallback(() => {
+    if (pinModeUnlocked) {
+      setPinModeUnlocked(false)
+      setArmedTag(null)
+      return
+    }
+    // Unlocking closes the docked card so it can never cover the sheet being edited.
+    if (stack.top?.kind === 'card') stack.closeTop()
+    setPinModeUnlocked(true)
+  }, [pinModeUnlocked, stack])
+
+  const handleArmPin = useCallback((tagId: string) => setArmedTag(tagId), [])
+  const handleDisarmPin = useCallback(() => setArmedTag(null), [])
+
+  const handleMovePin = useCallback(
+    async (tagId: string, sheetId: string, x: number, y: number) => {
+      const previousRow =
+        overrides.find((row) => row.tag === tagId && row.sheetId === sheetId) ?? null
+      const result = await saveOverride(tagId, sheetId, x, y)
+      if (!result.ok) return
+      setLastMove({
+        tag: tagId,
+        sheetId,
+        previous: previousRow ? { x: previousRow.x, y: previousRow.y } : null,
+      })
+      setArmedTag(null)
+    },
+    [overrides, saveOverride],
+  )
+
+  const handleUndoMove = useCallback(async () => {
+    if (!lastMove) return
+    if (lastMove.previous) {
+      await saveOverride(lastMove.tag, lastMove.sheetId, lastMove.previous.x, lastMove.previous.y)
+    } else {
+      await resetOverride(lastMove.tag, lastMove.sheetId)
+    }
+    setLastMove(null)
+  }, [lastMove, resetOverride, saveOverride])
+
+  const handleResetPin = useCallback(
+    async (tagId: string, sheetId: string) => {
+      const result = await resetOverride(tagId, sheetId)
+      if (!result.ok) return
+      setLastMove((current) =>
+        current && current.tag === tagId && current.sheetId === sheetId ? null : current,
+      )
+      setArmedTag((current) => (current === tagId ? null : current))
+    },
+    [resetOverride],
+  )
+
+  const openCustomTag = useCallback(
+    (sheetId: string, x: number, y: number) => {
+      stack.push({ kind: 'customTag', sheetId, x, y })
+    },
+    [stack],
+  )
+
+  const handleCreateCustomTag = useCallback(
+    async (input: CustomTagInput) => {
+      const result = await addCustomTag(input)
+      if (!result.ok) return result
+      const created = result.value
+      // Close the sheet first, then open the card for the new local tag once
+      // the popstate has settled (depth comes from the history entry itself).
+      stack.closeTopThen(() => {
+        setSelectedTagOverride(created.tag)
+        openCard(created.tag)
+      })
+      return result
+    },
+    [addCustomTag, openCard, stack],
+  )
+
   // Esc closes the topmost layer only (Android Back goes through popstate).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -277,6 +414,9 @@ function Shell() {
             includeInactive={searchIncludeInactive}
             onIncludeInactiveChange={setSearchIncludeInactive}
             counts={searchCounts}
+            pinnedTags={pinnedTags}
+            recentTags={recentTags}
+            localTagIds={localTagIds}
             onPick={pickSearchResult}
             onChooseSheets={(tag) => openSheetChooser(tag.tag)}
             onClose={stack.closeTop}
@@ -295,10 +435,13 @@ function Shell() {
             manifest={data.manifest}
             interlocks={data.interlocks}
             legend={data.legend}
+            local={localTagIds.has(layer.tag)}
             zIndex={zIndex}
             onClose={stack.closeTop}
             onOpenInterlock={openInterlock}
             onJumpSheet={(sheetId, coords) => jumpFromDetails(tag.tag, sheetId, coords)}
+            onOpenPhoto={(photoId) => stack.push({ kind: 'lightbox', tag: layer.tag, photoId })}
+            onLocalTagDeleted={() => stack.dismissAll()}
           />
         )
       }
@@ -371,10 +514,40 @@ function Shell() {
 
       case 'settings':
         return (
-          <SettingsStubSheet
+          <SettingsSheet
             key={`layer-${index}-settings`}
             open
+            manifest={data?.manifest ?? null}
             sourceRev={data?.manifest.sourceRev ?? null}
+            onClose={stack.closeTop}
+            zIndex={zIndex}
+            topLayer={topLayer}
+          />
+        )
+
+      case 'lightbox':
+        return (
+          <PhotoLightbox
+            key={`layer-${index}-lightbox-${layer.photoId}`}
+            open
+            tag={layer.tag}
+            photoId={layer.photoId}
+            zIndex={zIndex}
+            onClose={stack.closeTop}
+          />
+        )
+
+      case 'customTag':
+        return (
+          <CustomTagSheet
+            key={`layer-${index}-customTag`}
+            open
+            sheetId={layer.sheetId}
+            sheet={data ? sheetById(data.manifest.sheets, layer.sheetId) : null}
+            x={layer.x}
+            y={layer.y}
+            existingTags={tags}
+            onSave={handleCreateCustomTag}
             onClose={stack.closeTop}
             zIndex={zIndex}
             topLayer={topLayer}
@@ -429,12 +602,26 @@ function Shell() {
             key="drawing-tab"
             type={activeDrawingType}
             sheet={activeSheet}
-            tags={state.data.tags}
+            tags={tags}
             selectedTag={selectedTag}
             cardOpen={Boolean(cardTagRecord)}
             includeInactive={includeInactivePins}
             focusRequest={focusRequest}
-            onToggleInactive={() => setIncludeInactivePins((value) => !value)}
+            pinModeUnlocked={pinModeUnlocked}
+            armedTag={armedTag}
+            lastMove={lastMove}
+            localTagIds={localTagIds}
+            overriddenKeys={overriddenKeys}
+            onToggleInactive={() =>
+              void updateSetting('includeInactivePins', !includeInactivePins)
+            }
+            onTogglePinMode={togglePinMode}
+            onUndoMove={() => void handleUndoMove()}
+            onResetPin={(tagId, sheetId) => void handleResetPin(tagId, sheetId)}
+            onArmPin={handleArmPin}
+            onDisarmPin={handleDisarmPin}
+            onMovePin={(tagId, sheetId, x, y) => void handleMovePin(tagId, sheetId, x, y)}
+            onPlaceCustomTag={openCustomTag}
             onOpenPicker={() => stack.push({ kind: 'picker' })}
             onPinClick={handlePinClick}
             onBackgroundClick={handleMapBackgroundClick}
@@ -448,8 +635,9 @@ function Shell() {
 
         {state.status === 'ready' && activeTab === 'assets' ? (
           <AssetsDirectory
-            tags={state.data.tags}
+            tags={tags}
             index={searchIndex}
+            localTagIds={localTagIds}
             onOpenTag={openDetails}
           />
         ) : null}
@@ -460,6 +648,7 @@ function Shell() {
             tag={cardTagRecord}
             manifest={data.manifest}
             activeSheetId={activeSheet?.id ?? null}
+            local={localTagIds.has(cardTagRecord.tag)}
             zIndex={800}
             onClose={stack.closeTop}
             onOpenDetails={() => openDetails(cardTagRecord.tag)}
@@ -477,10 +666,16 @@ function Shell() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <UnitDataProvider>
-        <Shell />
-      </UnitDataProvider>
-    </ThemeProvider>
+    <OpsDataProvider>
+      <ThemeProvider>
+        <UnitDataProvider>
+          <Shell />
+        </UnitDataProvider>
+      </ThemeProvider>
+    </OpsDataProvider>
   )
 }
+
+
+
+

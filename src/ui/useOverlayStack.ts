@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 /**
  * One layer per overlay. Push order is close order (LIFO) and mirrors the
  * Android Back button:
- *   search → card → details → interlock / sheetChooser / legend / picker / settings
+ *   search → card → details → interlock / sheetChooser / legend / picker /
+ *   settings / customTag → lightbox (photo lightbox is always the topmost)
  */
 export type Layer =
   | { kind: 'search' }
@@ -14,12 +15,16 @@ export type Layer =
   | { kind: 'legend' }
   | { kind: 'picker' }
   | { kind: 'settings' }
+  | { kind: 'lightbox'; tag: string; photoId: string }
+  | { kind: 'customTag'; sheetId: string; x: number; y: number }
 
 export interface OverlayStack {
   layers: Layer[]
   top: Layer | null
   push: (layer: Layer) => void
   closeTop: () => void
+  /** Close the top layer, then run `then` once the popstate has settled. */
+  closeTopThen: (then: () => void) => void
   dismissAll: (then?: () => void) => void
 }
 
@@ -33,6 +38,10 @@ function layerKey(layer: Layer): string {
       return `interlock:${layer.id}`
     case 'sheetChooser':
       return `sheetChooser:${layer.tag}`
+    case 'lightbox':
+      return `lightbox:${layer.photoId}`
+    case 'customTag':
+      return `customTag:${layer.sheetId}`
     default:
       return layer.kind
   }
@@ -95,15 +104,28 @@ export function useOverlayStack(): OverlayStack {
         apply([...current.slice(0, -1), layer])
         return
       }
-      const next = [...current, layer]
-      apply(next)
-      window.history.pushState({ opsDepth: next.length }, '')
+      // The depth is derived from the browser's own history entry, never a
+      // stale `layers.length` closure — a push that runs inside a popstate
+      // follow-up (`closeTopThen` / `dismissAll`) lands on the right depth.
+      const base = depthFromState(window.history.state)
+      const depth = Math.max(base, current.length) + 1
+      apply([...current, layer])
+      window.history.pushState({ opsDepth: depth }, '')
     },
     [apply],
   )
 
   const closeTop = useCallback(() => {
     if (layersRef.current.length === 0) return
+    window.history.back()
+  }, [])
+
+  const closeTopThen = useCallback((then: () => void) => {
+    if (layersRef.current.length === 0) {
+      then()
+      return
+    }
+    pendingThenRef.current = then
     window.history.back()
   }, [])
 
@@ -124,8 +146,9 @@ export function useOverlayStack(): OverlayStack {
       top: layers.length > 0 ? layers[layers.length - 1] : null,
       push,
       closeTop,
+      closeTopThen,
       dismissAll,
     }),
-    [layers, push, closeTop, dismissAll],
+    [layers, push, closeTop, closeTopThen, dismissAll],
   )
 }

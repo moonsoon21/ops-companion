@@ -3,13 +3,15 @@ import { useMemo, type KeyboardEvent } from 'react'
 import { normalValueText } from '../../lib/alarms'
 import { tagPrefix, tagSheetEntries } from '../../lib/tags'
 import type { Manifest, TagRecord } from '../../types/unitData'
-import { CopyButton, FailActionBadge, StatusPill, typeLabel } from '../tags/TagBits'
+import { CopyButton, FailActionBadge, LocalBadge, StatusPill, typeLabel } from '../tags/TagBits'
 import { Highlight } from './Highlight'
 
 interface SearchResultRowProps {
   tag: TagRecord
   manifest: Manifest
   query: string
+  /** True for a tag that exists only in IndexedDB (customTags). */
+  local?: boolean
   onPick: () => void
   onChooseSheets: () => void
 }
@@ -19,6 +21,7 @@ export function SearchResultRow({
   tag,
   manifest,
   query,
+  local = false,
   onPick,
   onChooseSheets,
 }: SearchResultRowProps) {
@@ -72,6 +75,7 @@ export function SearchResultRow({
           <strong>
             <Highlight text={tag.tag} query={query} />
           </strong>
+          {local ? <LocalBadge /> : null}
           <CopyButton value={tag.tag} label="Copy tag" />
         </p>
         <p className="result-row__desc">{tag.description}</p>

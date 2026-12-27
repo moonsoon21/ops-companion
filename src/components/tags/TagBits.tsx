@@ -130,3 +130,20 @@ export function typeLabel(tag: TagRecord): string {
 export function TypeChip({ tag }: { tag: TagRecord }) {
   return <span className="tag-chip tag-chip--type">{typeLabel(tag)}</span>
 }
+
+/* ---------- LOCAL badge (IndexedDB-only custom tag) ---------- */
+
+/**
+ * Marks a user-added local tag. Cyan + square, never the accent orange, so it
+ * can never be confused with an official `tags.json` record.
+ */
+export function LocalBadge({ compact = false }: { compact?: boolean }) {
+  return (
+    <span
+      className={`local-badge${compact ? ' local-badge--compact' : ''}`}
+      title="Local tag — added on this device, not in tags.json"
+    >
+      LOCAL
+    </span>
+  )
+}

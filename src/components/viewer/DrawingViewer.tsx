@@ -2,7 +2,8 @@ import L from 'leaflet'
 import { TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { unitDataUrl } from '../../data/unitDataUrl'
-import { normToLatLng, sheetBounds } from '../../lib/coords'
+import { latLngToNorm, normToLatLng, sheetBounds } from '../../lib/coords'
+import { overrideKey } from '../../lib/effectiveTags'
 import { pinsForSheet } from '../../lib/pins'
 import type { Sheet, TagRecord } from '../../types/unitData'
 import type { FocusRequest } from '../../types/ui'
@@ -11,6 +12,7 @@ import { ViewerControls } from './ViewerControls'
 
 /** 44px tap target around a pin centre (matches the `--tap` token). */
 const PIN_HIT_RADIUS = 22
+const NO_IDS: ReadonlySet<string> = new Set()
 
 interface DrawingViewerProps {
   sheet: Sheet
@@ -24,10 +26,22 @@ interface DrawingViewerProps {
   includeInactive?: boolean
   /** One-shot sheet/pin focus (used by search jumps, sheet jumps, off-page links). */
   focusRequest?: FocusRequest | null
+  /** Pin / Edit mode is unlocked: tap a pin, then tap its new position. */
+  pinModeUnlocked?: boolean
+  /** Pin currently armed for a tap-to-reposition move. */
+  armedTag?: string | null
+  /** Local-only tag ids (customTags) — distinct LOCAL pin style. */
+  localTagIds?: ReadonlySet<string>
+  /** `${tag}|${sheetId}` keys whose pin sits at a field-overridden position. */
+  overriddenKeys?: ReadonlySet<string>
   /** Reset also restores the sheet options (Invert Sheet off). */
   onReset?: () => void
   onPinClick?: (tag: string) => void
   onBackgroundClick?: () => void
+  onArmPin?: (tag: string) => void
+  onDisarmPin?: () => void
+  onMovePin?: (tag: string, sheetId: string, x: number, y: number) => void
+  onPlaceCustomTag?: (sheetId: string, x: number, y: number) => void
   /** Reports the applied nonce so the shell can clear the request (no re-jump on remount). */
   onFocusApplied?: (nonce: number) => void
 }
@@ -40,6 +54,10 @@ interface PinHit {
   lng: number
 }
 
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value))
+}
+
 export function DrawingViewer({
   sheet,
   tags,
@@ -48,9 +66,17 @@ export function DrawingViewer({
   cardOpen = false,
   includeInactive = false,
   focusRequest = null,
+  pinModeUnlocked = false,
+  armedTag = null,
+  localTagIds = NO_IDS,
+  overriddenKeys = NO_IDS,
   onReset,
   onPinClick,
   onBackgroundClick,
+  onArmPin,
+  onDisarmPin,
+  onMovePin,
+  onPlaceCustomTag,
   onFocusApplied,
 }: DrawingViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -61,8 +87,15 @@ export function DrawingViewer({
   const fitZoomRef = useRef<number | null>(null)
   const pinHitsRef = useRef<PinHit[]>([])
   const appliedFocusRef = useRef<number | null>(null)
+  const sheetRef = useRef(sheet)
+  const unlockedRef = useRef(pinModeUnlocked)
+  const armedRef = useRef(armedTag)
   const onPinClickRef = useRef(onPinClick)
   const onBackgroundClickRef = useRef(onBackgroundClick)
+  const onArmPinRef = useRef(onArmPin)
+  const onDisarmPinRef = useRef(onDisarmPin)
+  const onMovePinRef = useRef(onMovePin)
+  const onPlaceCustomTagRef = useRef(onPlaceCustomTag)
   const onFocusAppliedRef = useRef(onFocusApplied)
   const [imageEvent, setImageEvent] = useState<{
     sheetId: string
@@ -90,12 +123,45 @@ export function DrawingViewer({
   }, [onBackgroundClick])
 
   useEffect(() => {
+    onArmPinRef.current = onArmPin
+  }, [onArmPin])
+
+  useEffect(() => {
+    onDisarmPinRef.current = onDisarmPin
+  }, [onDisarmPin])
+
+  useEffect(() => {
+    onMovePinRef.current = onMovePin
+  }, [onMovePin])
+
+  useEffect(() => {
+    onPlaceCustomTagRef.current = onPlaceCustomTag
+  }, [onPlaceCustomTag])
+
+  useEffect(() => {
     onFocusAppliedRef.current = onFocusApplied
   }, [onFocusApplied])
+
+  useEffect(() => {
+    sheetRef.current = sheet
+  }, [sheet])
+
+  useEffect(() => {
+    unlockedRef.current = pinModeUnlocked
+  }, [pinModeUnlocked])
+
+  useEffect(() => {
+    armedRef.current = armedTag
+  }, [armedTag])
 
   // Pins are plain `divIcon` markers (no DOM hit boxes) and taps are resolved
   // here by nearest centre within a 44px radius — PT-104 and PI-104 overlap at
   // full-sheet fit, so DOM hit boxes would let the top marker swallow the tap.
+  //
+  // Locked: tap a pin → card, tap empty → background (closes the card).
+  // Unlocked (Pin Edit): tap a pin → arm it; tap the armed pin again → disarm;
+  // tap anywhere else → move the armed pin there; tap empty with nothing armed
+  // → open the New Custom Tag sheet at that spot.
   const handleMapClick = useCallback((event: L.LeafletMouseEvent) => {
     const map = mapRef.current
     if (!map) return
@@ -106,6 +172,27 @@ export function DrawingViewer({
       const dist = Math.hypot(pinPoint.x - point.x, pinPoint.y - point.y)
       if (dist <= PIN_HIT_RADIUS && (!hit || dist < hit.dist)) hit = { tag: pin.tag, dist }
     }
+
+    if (unlockedRef.current) {
+      const armed = armedRef.current
+      if (armed) {
+        if (hit && hit.tag === armed) {
+          onDisarmPinRef.current?.()
+          return
+        }
+        const { x, y } = latLngToNorm(event.latlng.lat, event.latlng.lng, sheetRef.current)
+        onMovePinRef.current?.(armed, sheetRef.current.id, clamp01(x), clamp01(y))
+        return
+      }
+      if (hit) {
+        onArmPinRef.current?.(hit.tag)
+        return
+      }
+      const { x, y } = latLngToNorm(event.latlng.lat, event.latlng.lng, sheetRef.current)
+      onPlaceCustomTagRef.current?.(sheetRef.current.id, clamp01(x), clamp01(y))
+      return
+    }
+
     if (hit) onPinClickRef.current?.(hit.tag)
     else onBackgroundClickRef.current?.()
   }, [])
@@ -119,9 +206,17 @@ export function DrawingViewer({
     const map = mapRef.current
     if (!map) return
     const fitZoom = fitZoomRef.current
-    const showLabels = fitZoom !== null && map.getZoom() >= fitZoom + 1.5
-    map.getContainer().dataset.pinLabels = showLabels ? 'on' : 'off'
+    const unlocked = unlockedRef.current
+    // Pin Edit mode keeps every label visible so the armed pin is unambiguous.
+    const showLabels = (fitZoom !== null && map.getZoom() >= fitZoom + 1.5) || unlocked
+    const container = map.getContainer()
+    container.dataset.pinLabels = showLabels ? 'on' : 'off'
+    container.dataset.pinMode = unlocked ? 'unlocked' : 'locked'
   }, [])
+
+  useEffect(() => {
+    syncPinLabels()
+  }, [pinModeUnlocked, syncPinLabels])
 
   // 1) Map lifecycle — created once per mount, fully disposed on unmount.
   useEffect(() => {
@@ -201,6 +296,8 @@ export function DrawingViewer({
   // 3) Tag pins for the active sheet — active only unless the viewer's
   //    "show inactive" toggle is on. Rebuilt when the selection changes so the
   //    selected pin can be highlighted (and its label kept visible at fit).
+  //    Local (customTags) pins get a square cyan dot + LOCAL badge; pins that
+  //    sit on a field override get a corner flag; the armed pin is ringed.
   useEffect(() => {
     const pins = pinsRef.current
     if (!pins) return
@@ -214,6 +311,9 @@ export function DrawingViewer({
           label: pin.tag,
           selected: pin.tag === selectedTag,
           inactive: pin.status !== 'active',
+          local: localTagIds.has(pin.tag),
+          moved: overriddenKeys.has(overrideKey(pin.tag, sheet.id)),
+          armed: pinModeUnlocked && pin.tag === armedTag,
         }),
         interactive: false,
         keyboard: false,
@@ -221,7 +321,16 @@ export function DrawingViewer({
       hits.push({ tag: pin.tag, lat, lng })
     }
     pinHitsRef.current = hits
-  }, [sheet, tags, includeInactive, selectedTag])
+  }, [
+    sheet,
+    tags,
+    includeInactive,
+    selectedTag,
+    pinModeUnlocked,
+    armedTag,
+    localTagIds,
+    overriddenKeys,
+  ])
 
   // 3b) One-shot focus (search jump, sheet jump, off-page link): centre the pin
   //     and zoom to at least `fitZoom + 1.5`, the label-reveal threshold, so

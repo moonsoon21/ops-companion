@@ -1,17 +1,20 @@
-import { ArrowRight, Box, ChevronRight, X } from 'lucide-react'
+import { ArrowRight, Box, ChevronRight, Star, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useOpsData } from '../../db/OpsDataContext'
 import { alarmSlots, normalRangeText } from '../../lib/alarms'
 import { interlockSummary } from '../../lib/interlocks'
 import { tagSheetEntries } from '../../lib/tags'
 import type { Manifest, TagRecord } from '../../types/unitData'
 import { PhaseNotice } from './PhaseNotice'
-import { CopyButton, FailActionBadge, StatusPill } from './TagBits'
+import { CopyButton, FailActionBadge, LocalBadge, StatusPill } from './TagBits'
 
 interface TagCardSheetProps {
   tag: TagRecord
   manifest: Manifest
   /** Sheet currently shown by the viewer, so "Also on …" only lists other sheets. */
   activeSheetId: string | null
+  /** True for a tag that exists only in IndexedDB (customTags). */
+  local?: boolean
   zIndex: number
   onClose: () => void
   onOpenDetails: () => void
@@ -27,12 +30,15 @@ export function TagCardSheet({
   tag,
   manifest,
   activeSheetId,
+  local = false,
   zIndex,
   onClose,
   onOpenDetails,
   onJumpSheet,
 }: TagCardSheetProps) {
   const [locateNotice, setLocateNotice] = useState(false)
+  const { pinned, togglePinned } = useOpsData()
+  const isPinned = pinned.some((row) => row.tag === tag.tag)
 
   const alarmBits = useMemo(
     () =>
@@ -65,11 +71,22 @@ export function TagCardSheet({
       <header className="tag-card__head">
         <h2 className="tag-card__tag">
           <span>{tag.tag}</span>
+          {local ? <LocalBadge /> : null}
           <CopyButton value={tag.tag} label="Copy tag" />
         </h2>
         <div className="tag-card__head-meta">
           {tag.loop ? <span className="tag-chip tag-chip--loop">Loop {tag.loop}</span> : null}
           <StatusPill tag={tag} />
+          <button
+            type="button"
+            className={`icon-button icon-button--compact star-button${isPinned ? ' is-pinned' : ''}`}
+            aria-pressed={isPinned}
+            aria-label={isPinned ? `Unpin ${tag.tag}` : `Pin ${tag.tag} to watch-list`}
+            title={isPinned ? 'Remove from pinned' : 'Pin to watch-list'}
+            onClick={() => void togglePinned(tag.tag)}
+          >
+            <Star size={18} aria-hidden="true" fill={isPinned ? 'currentColor' : 'none'} />
+          </button>
           <button
             type="button"
             className="icon-button icon-button--compact"

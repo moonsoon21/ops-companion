@@ -1,90 +1,102 @@
 # Active Context — Ops Companion
 
-_Updated: 2026-12-27 (Phase 1B complete)_
+_Updated: 2026-12-27 (Phase 1C complete)_
 
 ## Current Focus
 
-**Phase 1B is built, verified and documented.** On top of the Phase 1A shell + 2D viewer the app
-now has: a real prefix-insensitive fuzzy search drawer (wired to the top-bar input), interactive
-pins with the compact 3-second card, the full-screen Tag Details screen, the Interlock detail
-modal, the area-grouped ASSETS directory, a viewer "show inactive pins" toggle, and an
-Android-Back overlay stack that stays in sync with `history.pushState`.
+**Phase 1C is built and verified.** On top of the 1A shell/2D viewer and the 1B search, card,
+details, interlocks, ASSETS and Back stack, the app now persists everything through **Dexie
+4.4.7** (7 stores, `version(1)`): theme + `includeInactivePins`, recents (cap 10), pinned
+watch-list, pin overrides, personal field notes, compressed photos (≤1280 px JPEG + ~320 px
+thumb) and local custom tags. It also has a real locked **Pin/Edit mode** (tap-to-reposition,
+undo, reset, new local tag sheet), a full-screen photo **Lightbox** as the topmost Back layer,
+the **Recents & Pinned** strip, and a real **Settings** modal (Download All Sheets Offline,
+storage meter + persistent storage, versioned JSON backup export/import with Merge/Replace,
+Clear Local Data).
 
-Next up: **Phase 1C** (Dexie/IndexedDB: notes, photos, custom tags, pin overrides, watchlist,
-recents, settings persistence; offline sheet download; backup export/import; the real
-Pin/Edit unlock).
+`npm run verify:urls` is **exit 0**: Dexie's two error-message URL strings
+(`https://tinyurl.com/y2uuvskb`, `http://bit.ly/2kdckMn`) were pinned in `EXACT_ALLOWLIST` as
+exact strings ("Dexie error text, never fetched") with the user's approval.
 
-## Recent Changes (Phase 1B)
+Next up: **Phase 2** (Three.js viewer) or the small Phase 1 polish items listed below.
 
-- `src/lib/`: `search.ts` (normalize/tokenize/index/score/highlight), `catalog.ts`,
-  `alarms.ts`, `lineSpec.ts`, `interlocks.ts`, `tags.ts`, `clipboard.ts`; `pins.ts` gained
-  `pinsForSheet({ includeInactive })`; `sheets.ts` gained `sheetById` / `sheetTabFor`.
-- `src/ui/useOverlayStack.ts`: 8-layer stack (`search | card | details | interlock |
-  sheetChooser | legend | picker | settings`) whose depth mirrors `history.state.opsDepth`;
-  every close goes through `history.back()`; `dismissAll(then)` runs its follow-up from
-  `popstate` and never calls `history.go(0)`.
-- `src/components/search/`: `SearchDrawer`, `SearchResultRow` (match highlight, copy,
-  `VIEW ON <sheet>` / `SHEETS (n) →`), `SheetChooserSheet`, `Highlight`.
-- `src/components/tags/`: `TagBits` (CopyButton/StatusPill/HazardChip/FailActionBadge/TypeChip),
-  `AlarmRangeBar`, `LineSpecChips`, `InterlockCard`, `TagCardSheet`, `TagDetailsScreen`,
-  `InterlockModal`, `PhaseNotice` (stubbed `LOCATE IN 3D`).
-- `src/components/assets/`: `AssetsDirectory` + `AssetRow` replacing `AssetsPlaceholder`
-  (deleted).
-- Viewer: nearest-pin 44 px hit test in `DrawingViewer`, selection/inactive pin styles in
-  `pinIcon.ts` + `viewer.css`, focus-request handling with an applied-nonce callback, and a
-  non-animated `panBy` that keeps the selected pin clear of the docked card.
-- `TopBar`: the search stub became a real `<input type="search">` with focus/blur tied to the
-  search layer; `AppShell` lifts the top bar (`z-index: 1001`) while search is on top.
-- New stylesheets `search.css`, `tags.css`, `assets.css`; `base.css` gained
-  `.app-main { isolation: isolate }`, filter chips, toggle switch and sheet variants.
-- `types/unitData.ts`: `location.meshName` / `location.coords3d` are now nullable (matching the
-  pack); `OverlayId` removed; `types/ui.ts` holds `FocusRequest`.
+## Recent Changes (Phase 1C)
+
+- `src/db/`: `opsDb.ts` (Dexie instance + `version(1)` + row types + `describeDbError` /
+  `openDb`), `opsValidate.ts` (validators, `parseSettingsRows`, `sortRecents`),
+  `opsRepo.ts` (`loadSnapshot` + typed CRUD, `deleteCustomTagCascade`, `clearAll`,
+  `countPhotos` — every call returns `RepoResult`, never throws), `OpsDataContext.tsx`
+  (provider: hydration with a dirty-settings guard, optimistic `updateSetting`, pinned/recents/
+  overrides/notes/customTags actions, `exportBackup`/`importBackup`/`clearLocalData` + `refresh`).
+- `src/lib/`: `effectiveTags.ts` (`overrideKey`, `normalizeCustomTagId`, `customTagToRecord`,
+  `buildEffectiveTags` → `tags` + `localTagIds` + `overriddenKeys`), `photos.ts` (canvas
+  downscale + JPEG + thumb, `newPhotoId`, `blobToDataUrl`), `backup.ts` (format constants,
+  `createBackup`, `decodeBase64DataUrl`, `parseBackup`, `applyBackup`), `offlineSheets.ts`
+  (`downloadSheets`, `hasActiveServiceWorker`, `countCachedSheets(Settled)`), `storage.ts`
+  (`readStorageInfo`, `requestPersistence`, `formatBytes`).
+- `src/ui/useOverlayStack.ts`: `lightbox` + `customTag` layers, `closeTopThen(then)`, and
+  `push` now derives its depth from `history.state.opsDepth`.
+- `src/theme/ThemeContext.tsx`: theme is derived from the Dexie `settings` store (night
+  default, no browser key-value storage); import/clear re-hydrate it immediately.
+- Search: `RecentsPinnedStrip.tsx` (PINNED + RECENTS chips, scrolling confined to the inner
+  row), `SearchDrawer` takes `pinnedTags`/`recentTags`/`localTagIds`, `SearchResultRow` LOCAL badge.
+- ASSETS: `AssetsDirectory` subtitle adds `N local`, rows badge LOCAL.
+- Tags: `TagBits` gains `LocalBadge`; `TagCardSheet`/`TagDetailsScreen` gain the watch-list
+  star, LOCAL badge, `MOVED IN FIELD` + `Reset pin to default`, and **Delete local tag**
+  (two-step, mentions linked note/photos, cascade delete). `FieldNotesPhotos.tsx` (note editor,
+  photo capture + grid + managed object URLs + two-step delete) and `PhotoLightbox.tsx`.
+- Viewer: `DrawingTab` has the real `PIN MODE: LOCKED/UNLOCKED` toggle, amber banner,
+  Cancel/Undo/Reset actions; `DrawingViewer` implements the unlocked tap flow and
+  local/moved/armed pins; `CustomTagSheet.tsx` (compact form, collision-checked).
+- Settings: `SettingsSheet.tsx` replaces the deleted `SettingsStubSheet.tsx`.
+- Styles: new `notes.css`, `settings.css`; `tokens.css` gains `--local*`; `viewer.css` gains
+  `pin-mode-toggle/banner/action` + `.tag-pin.is-local/.is-moved/.is-armed`; `search.css`
+  gains `quick-strip`/`quick-chip` (old `.search-note` removed); `tags.css` gains
+  `local-badge`, `star-button`, `jump-reset`, `action-button--danger`, `danger-confirm`.
 
 ## Decisions Made (confirmed by the user)
 
-- Confirmed in the 1B kickoff: row tap = jump + card; multi-sheet badge opens a sheet chooser;
-  card docks above the bottom nav with no scrim; pin taps use a 44 px nearest-pin map hit test;
-  chip counts are dataset-wide while the list respects the toggle; `fieldNotes` renders
-  read-only above the Phase 1C placeholder.
-- **IndexedDB: Dexie**, adopted in Phase 1C (not installed yet).
-- **Styling: hand-written CSS custom properties**, no Tailwind.
-- **Node via nvm** (`v26.15.1`, npm `11.21.3`); `demo.py` stays in `scripts/`.
-- **`design/mockup-*.jpeg` is the layout source of truth.**
-- Missing `models/unit-dummy.glb` is expected: never precached, never fetched.
-- Theme toggle and viewer toggles are **session-only** (no browser key-value storage anywhere in
-  `src/`); persistence moves into the Dexie `settings` table in 1C.
-- `PIN MODE: LOCKED` remains a **static non-interactive badge** until 1C (pin moves need Dexie).
-- Recents & Pinned is announced as Phase 1C inside the search drawer — no fake strip.
-- **Interlock matching rule:** letter tokens (`i1040`) fuzzy-match the ID; bare numeric tokens
-  must equal the whole interlock number (`104` → only the loop-104 tags; `1040` → linked tags).
-- **Pins stay `interactive: false`**; taps are resolved by the map-level nearest-pin test, so
-  overlapping pins (PT-104 / PI-104 at fit zoom) never steal each other's taps. Pins are
-  therefore not in the keyboard tab order — search and ASSETS are the accessible routes.
-- **Known trade-off:** pins behind the docked card need the card closed or the sheet panned;
-  only the selected pin is auto-panned clear.
+- **Pin move gesture:** tap-to-reposition (tap pin → arm → tap destination); tapping the armed
+  pin again cancels. No Leaflet `draggable`, no pan/gesture conflict, glove-friendly.
+- **Auto-relock:** on tab change, sheet change, opening Search, and reload. Undo slot + armed
+  pin are cleared with it. Unlocking closes the docked card.
+- **Field notes:** explicit `Save note` (not auto-save) with a `Saved HH:MM` status line.
+- **Photos:** store the ≤1280 px JPEG **and** a ≤320 px thumbnail; caption editable in the
+  Lightbox; `accept="image/*" capture="environment"`; delete is two-step.
+- **Local tag delete:** two-step confirm naming linked note/photos; single `rw` transaction
+  cascade over customTags, recents, pinned, pinOverrides, fieldNotes, photos.
+- **Recents cap:** 10 (this prompt), not the 5 from the older note.
+- **Clear Local Data** also resets the persisted theme to night (it lives in `settings`).
+- **Backup:** `ops-companion-backup` v1 JSON; photo data URLs decoded to Blobs **before** the
+  transaction; only `image/jpeg|png|webp` accepted; export blob URL revoked after 5 s; Merge vs
+  Replace prompt; imported `customTags.sheetId` may be absent from `manifest.sheets`.
+- Still true from 1A/1B: hand-written CSS custom properties, `design/mockup-*.jpeg` is the
+  layout source of truth, pins stay `interactive: false` with the map-level 44 px hit test,
+  `.tag-pin { position: absolute }`, Interlock matching rule, inactive/dismantled off by default.
 
-## Next Concrete Steps (Phase 1C)
+## Next Concrete Steps
 
-1. Dexie schema: `notes`, `photos`, `customTags`, `pinOverrides`, `watchlist`, `recents`,
-   `settings`; effective tag = base JSON + overrides at read time.
-2. Field Notes & Photos on Tag Details (replace the placeholder), ~1200 px WebP/JPEG
-   compression, pinch-zoom lightbox, delete confirmation.
-3. Real Pin/Edit unlock: move/drop pins (normalized coords), Undo Last Move, Copy Coords,
-   create custom tags, mark `field-verified` / `modified-in-field`; PIN MODE badge becomes the
-   toggle.
-4. Recents & Pinned strip (last 5 viewed + watch-list) fed from Dexie.
-5. Settings: "Download All Sheets Offline" (warms `drawings-v1`), JSON/ZIP backup export/import,
-   theme persistence.
-6. Read-only LOTO/isolation row + related tags (`parentTag` children) if still wanted on the card.
+1. Optional polish (leave `vite.config.ts` alone for now — user confirmed): read-only
+   LOTO/isolation row on the card, `field-verified` / `modified-in-field` marking UI (schema
+   already has `verificationStatus`), Dexie vendor chunk / `chunkSizeWarningLimit` if wanted.
+2. **Phase 2:** `models/unit-dummy.glb`, Three.js viewer, `LOCATE IN 3D` fly-to, `Raycaster`
+   pin placement gated by the same Pin Edit toggle, full dispose-on-unmount.
+3. Real Android Chrome install / `adb reverse` / Airplane-Mode pass (device checklist).
 
 ## Working Notes for the Next Session
 
-- Read all six `memory-bank/` files first; `phase-1b.md` holds the contracts + verification log
-  (including the two Leaflet gotchas found during 1B), `phase-1a.md` the 1A baseline.
+- Read all six `memory-bank/` files first; `phase-1c.md` holds the 1C contracts + verification
+  log, `phase-1b.md` / `phase-1a.md` the earlier baselines.
 - Never touch `.clineignore`-matched paths (PreToolUse hook blocks them).
-- Sheets are 4000×2800; bounds derive from `sheet.width/height`; `sheet.type` selects P&ID/PLOT.
-- Keep `.tag-pin { position: absolute }` — `relative` drops markers into normal flow.
-- Overlay stack: only mutate history in event handlers, never in effects; closes must go through
-  `history.back()` so `opsDepth` stays truthful.
-- Keep precache sources disjoint (`systemPatterns.md` §7) before touching `vite.config.ts`.
+- Dexie: `getDb()` is lazy; every repo call returns `RepoResult` and never throws. `version(1)`
+  is final — add `version(2)` for any schema change.
+- Effective tags are built **only** in `App.tsx` (`buildEffectiveTags`); never read
+  `data.tags` directly for pins/search/ASSETS.
+- Overrides are `[tag+sheetId]`; `tags.json` is never written.
+- The Pin Edit banner changes the map container height — compare pin positions in normalized
+  coordinates (`latLngToNorm` / sheet-image rect), never pixels.
+- Overlay stack: only mutate history in event handlers; closes go through `history.back()`;
+  a push inside a popstate follow-up must use `history.state.opsDepth` (already in `push`).
+- Cache Storage can lag the service worker: poll with `countCachedSheetsSettled` before
+  reporting the offline counter.
 

@@ -1,4 +1,3 @@
-import { Lock } from 'lucide-react'
 import { useMemo } from 'react'
 import type { AssetCategoryFilter } from '../../lib/catalog'
 import { searchTags, type SearchDoc } from '../../lib/search'
@@ -6,6 +5,7 @@ import type { Manifest, TagRecord } from '../../types/unitData'
 import { BottomSheet } from '../common/BottomSheet'
 import { CategoryChips } from '../common/CategoryChips'
 import { ToggleSwitch } from '../common/ToggleSwitch'
+import { RecentsPinnedStrip } from './RecentsPinnedStrip'
 import { SearchResultRow } from './SearchResultRow'
 
 interface SearchDrawerProps {
@@ -18,6 +18,12 @@ interface SearchDrawerProps {
   includeInactive: boolean
   onIncludeInactiveChange: (value: boolean) => void
   counts: Record<AssetCategoryFilter, number>
+  /** Watch-list (Dexie `pinned`) resolved against the current tag set. */
+  pinnedTags: TagRecord[]
+  /** Last viewed (Dexie `recents`, capped) resolved against the current tag set. */
+  recentTags: TagRecord[]
+  /** Local-only tag ids — rows + chips get the LOCAL badge. */
+  localTagIds: ReadonlySet<string>
   onPick: (tag: TagRecord) => void
   onChooseSheets: (tag: TagRecord) => void
   onClose: () => void
@@ -40,6 +46,9 @@ export function SearchDrawer({
   includeInactive,
   onIncludeInactiveChange,
   counts,
+  pinnedTags,
+  recentTags,
+  localTagIds,
   onPick,
   onChooseSheets,
   onClose,
@@ -66,6 +75,13 @@ export function SearchDrawer({
       variant="search"
       autoFocusClose={false}
     >
+      <RecentsPinnedStrip
+        pinned={pinnedTags}
+        recents={recentTags}
+        localTagIds={localTagIds}
+        onPick={onPick}
+      />
+
       <CategoryChips
         value={category}
         counts={counts}
@@ -92,17 +108,13 @@ export function SearchDrawer({
               tag={tag}
               manifest={manifest}
               query={query}
+              local={localTagIds.has(tag.tag)}
               onPick={() => onPick(tag)}
               onChooseSheets={() => onChooseSheets(tag)}
             />
           ))}
         </ul>
       )}
-
-      <p className="search-note">
-        <Lock size={12} aria-hidden="true" />
-        <span>Recents &amp; pinned arrive in Phase 1C (needs IndexedDB — nothing is stored yet).</span>
-      </p>
     </BottomSheet>
   )
 }
