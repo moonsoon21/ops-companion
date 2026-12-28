@@ -1,7 +1,10 @@
 # Real plant data & raw docs — keep out of Git and cloud agents
 *.pdf
+*.xls
 *.xlsb
 *.xlsx
+*.csv
+*.bak
 *.dwg
 *.nwd
 *.nwf

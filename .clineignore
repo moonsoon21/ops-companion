@@ -1,11 +1,16 @@
 *.pdf
+*.xls
 *.xlsb
 *.xlsx
+*.csv
+*.bak
 *.dwg
 *.nwd
 *.nwf
 public/real-unit-data/
 unit10-private/
 backups/
+dist/
+node_modules/
 .env
 .env.*

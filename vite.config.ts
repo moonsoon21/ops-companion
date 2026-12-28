@@ -59,7 +59,9 @@ export default defineConfig({
         // Large synthetic sheets stay out of precache; they are cached at
         // runtime by the CacheFirst route below.
         globIgnores: ['**/unit-data/drawings/**'],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // 10 MiB: headroom for a large real tags.json / models/*.glb while the
+        // drawings stay out of precache (runtime CacheFirst below).
+        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [
@@ -68,7 +70,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'drawings-v1',
-              expiration: { maxEntries: 32 },
+              expiration: { maxEntries: 100 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },

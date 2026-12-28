@@ -144,8 +144,9 @@ src/components/pid/   src/components/   src/components/  src/components/ (shell)
 
 ### 7. Two-tier PWA caching (Workbox via `vite-plugin-pwa`)
 - **Precache (tier 1):** app shell (`index.html`, JS, CSS), icons, `unit-data/*.json` and any
-  `models/*.glb`. `maximumFileSizeToCacheInBytes` is raised to **5 MiB** (well above the largest
-  precached file; revisit if a `.glb` grows).
+  `models/*.glb`. `maximumFileSizeToCacheInBytes` was raised to **5 MiB** in 1A/1C and to
+  **10 MiB** (`10 * 1024 * 1024`, 2026-12-28) so a large real-pack `tags.json` or `.glb`
+  cannot silently break precaching.
   - Precache sources are kept **disjoint** to avoid duplicate manifest entries: our
     `workbox.globPatterns` = `**/*.{js,css,html,ico,svg,json,glb,woff2}` + `assets/*.png`;
     manifest icons come from the plugin's `includeManifestIcons` (on by default);
@@ -154,7 +155,8 @@ src/components/pid/   src/components/   src/components/  src/components/ (shell)
   - `build.assetsInlineLimit: 0` keeps Vite from inlining Leaflet's small CSS images as data
     URIs, so they emit as `dist/assets/*.png` and are matched (and precached) by `assets/*.png`.
 - **Runtime cache-first (tier 2):** `/\/unit-data\/drawings\/.*\.png$/i` → `CacheFirst`, cache
-  `drawings-v1`, `maxEntries: 32`, `cacheableResponse.statuses: [0, 200]`, plus
+  `drawings-v1`, `maxEntries: 100` (32 until 2026-12-28, for real packs of ~60 sheets),
+  `cacheableResponse.statuses: [0, 200]`, plus
   `globIgnores: ['**/unit-data/drawings/**']` so large sheets can never enter precache.
   The Settings **"Download All Sheets Offline"** button (1C) warms this cache for every sheet in
   `manifest.json` (`src/lib/offlineSheets.ts`): sequential `fetch(..., { cache: 'no-store' })`,
@@ -237,7 +239,11 @@ pushed as the topmost layer.
 ├── scripts/
 │   ├── demo.py         generators for the synthetic pack (never shipped)
 │   ├── make_icons.py   Pillow-generated PWA icons (zero downloads)
-│   └── check-no-external-urls.mjs   exact-allowlist zero-CDN gate
+│   ├── check-no-external-urls.mjs   exact-allowlist zero-CDN gate
+│   ├── 01-setup-env.sh .. 07-deploy-phone.sh   real-pack toolchain (local, plant-data-free)
+│   ├── pack-wizard.sh  interactive menu for steps 1-9
+│   └── lib/common.sh   shared Bash helpers (path sanitize, vite cap parsing)
+├── docs/REAL-DATA-RUNBOOK.md  1-page operator cheat sheet for the real-pack pipeline
 ├── src/                React + TS app (see phase-1a.md / phase-1b.md for the file maps)
 └── memory-bank/        this documentation (phase-1a.md, phase-1b.md = per-phase logs)
 ```

@@ -71,7 +71,40 @@ npm run build                        # tsc -b && vite build (also runs Workbox g
 npm run preview                      # serve dist/ for PWA + service-worker verification
 npm run verify:urls                  # zero-external-URL gate (index.html, src/, dist/)
 python3 scripts/make_icons.py        # regenerate public/icons/*.png (Pillow only)
+
+scripts/pack-wizard.sh               # interactive real-pack menu (steps 1-9)
+scripts/01-setup-env.sh              # tool check + lightweight venv (openpyxl only)
+scripts/02-rasterize-pdf.sh          # PDF -> drawings/*.png + starter manifest
+scripts/03-convert-unit.py           # spreadsheet -> manifest/tags/interlocks/legend JSON
+scripts/04-validate-pack.py          # stdlib-only pack contract validator
+scripts/05-merge-pin-overrides.py    # backup pinOverrides/customTags -> tags.json
+scripts/06-build-real.sh             # build dist/ with a pack, restore demo via traps
+scripts/07-deploy-phone.sh           # adb reverse + preview; --clean-dist [--rebuild-demo]
 ```
+
+## Real-Pack Pipeline (local, 2026-12-28)
+
+- **Config caps raised for real packs** (`vite.config.ts`): `maximumFileSizeToCacheInBytes`
+  **10 MiB** (`10 * 1024 * 1024`) and `drawings-v1` runtime `maxEntries` **100** (was 5 MiB /
+  32). Precache globs + `globIgnores` unchanged.
+- **Ignore hardening:** `.gitignore` adds `*.xls`, `*.csv`, `*.bak` (plus existing
+  `public/real-unit-data/`, `unit10-private/`, `backups/`, `dist/`, `node_modules/`, `.env*`);
+  `.clineignore` mirrors them and adds `node_modules/` (never blocks `public/unit-data/`).
+- **Toolchain** (`scripts/01..07`, `scripts/lib/common.sh`, `scripts/pack-wizard.sh`, docs in
+  `docs/REAL-DATA-RUNBOOK.md`): pure Bash + Python stdlib; `openpyxl` (and opt-in `pyxlsb`)
+  only inside the lightweight venv (`~/Documents/unit10-private/.venv`, `--venv PATH`);
+  `05`/`06`/`07`/`04` are stdlib-only; every path variable is quoted and interactive paths are
+  sanitized (quotes, whitespace, `~`, `\ ` / `\&`).
+- **Tooling environment:** `pdftoppm`/`pdfinfo` (poppler-utils), `python3` 3.12, `node`
+  v26.15.1, `npm` 11.21.3, `adb` present; `pngquant` missing (optional); `openpyxl`/`pyxlsb`
+  not installed on the dev box yet (CSV path fully tested; `.xlsx`/`.xlsb` fail with install
+  guidance until `01-setup-env.sh` runs).
+- **Contracts encoded in `04-validate-pack.py`:** manifest fields, unique sheet ids,
+  `type ∈ {pid, plot}` (src only supports those), normalized `drawings/*.png` without
+  traversal, PNG magic + IHDR vs manifest `(w,h)`, sheet count ≤ `drawings-v1 maxEntries`,
+  tags with all 21 required keys + optional v2 fields, finite non-bool `[0,1]` coords,
+  sheet/interlock refs, `"HOLD"`-compatible alarms, JSON size ≤
+  `maximumFileSizeToCacheInBytes`; no tag IDs/descriptions printed unless `--verbose`.
 
 ### Android test procedure
 

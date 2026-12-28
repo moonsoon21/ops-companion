@@ -1,6 +1,6 @@
 # Progress — Ops Companion
 
-_Last updated: 2026-12-27 (Phase 1C complete)_
+_Last updated: 2026-12-28 (real-pack local toolchain added)_
 
 ## Overall Status
 
@@ -17,6 +17,47 @@ Gates: `npm run build` clean (16 precache entries, 592 kB JS chunk), `npm run ve
 pinned as exact strings), `grep localStorage|sessionStorage` in `src/` + `index.html` = **0**,
 `dist/sw.js` audit clean (0 drawings precached, no duplicates, `drawings-v1` CacheFirst intact),
 headless Firefox 162 **8/8 scenarios at 393×852 and 412×915**.
+
+## Real-Pack Toolchain (2026-12-28)
+
+Local, plant-data-free pipeline added under `scripts/` + `docs/REAL-DATA-RUNBOOK.md` (full
+script map in `activeContext.md`). Config hardening: `vite.config.ts`
+`maximumFileSizeToCacheInBytes` **10 MiB** and `drawings-v1 maxEntries` **100**; `.gitignore`
++ `*.xls`/`*.csv`/`*.bak`; `.clineignore` + `*.xls`/`*.csv`/`*.bak`/`node_modules/`
+(+ the user's `dist/`). `src/`, `package.json`, `package-lock.json`, `public/unit-data/`
+untouched.
+
+Verified in a throw-away `/tmp/ops-pack-test` workspace (deleted afterwards; zero real data):
+- `bash -n` on `scripts/lib/common.sh`, `01`, `02`, `06`, `07`, `pack-wizard`; `py_compile`
+  on `03`, `04`, `05` → all clean.
+- `01 --check-only` reports tools + optional `pngquant` missing (apt hint printed).
+- `02`: dry-run (quoted/padded path with spaces & `&`), bad range abort, bad `--sheet-type`
+  abort, bad prefix abort, pages 1–2 rasterize + starter manifest dims (600×400),
+  `--singlefile` (400×267), `--clean-prefix` removes prior `<prefix>-*.png`.
+- `03`: `--inspect` leaks zero cell values; `--init-map` maps all 23 FR/EN headers;
+  `--dry-run` writes nothing; convert → 6 tags (4 pinned / 2 unpinned), duplicate row
+  skipped, unknown sheet ref dropped, `0104` kept, `HOLD` kept, French comma decimals
+  parsed, `nan`/`NaT` → null, staged coords inside `[0.04, 0.96]`, 3D fields null, starter
+  interlocks/legend; provided `--interlocks`/`--legend` copied + validated; xlsx/xlsb
+  without the optional libs fail with install guidance.
+- `04`: valid pack PASS; 13 deliberately broken packs FAIL (raw `NaN`, bool coord,
+  out-of-bounds y, `drawings/../` traversal, dimension mismatch, `type: "iso"`, duplicate
+  sheet id, missing PNG, duplicate tag id, unknown sheet/interlock ref, `"HOLDING"` alarm,
+  bad legend, >10 MiB tags.json, 101 sheets > maxEntries); stray-file pack PASSes with 4
+  warnings; default output contains no tag IDs (`--verbose` shows them).
+- `05`: invalid backup + backup-dir-inside-pack rejected; dry-run writes nothing; merge →
+  `applied 3 / appended_sheet_entries 1 / skipped_local 1 / unknown_tags 1`, only pin
+  coords changed (deep compare), original `tags.json` copied outside the pack, validator
+  re-run PASS; `--promote-custom-tags` → `promoted 1 / duplicate 1`, `source-unverified`.
+- `06` end-to-end against the fake pack: validator gate, demo snapshot, only manifest-
+  referenced `drawings/*.png` + `models/*.glb` copied (stray txt + unreferenced PNG
+  ignored), `npm run build`, `dist/sw.js` audit (`precache 17, drawings precached 0,
+  maxEntries 100 ≥ 2`), `public/unit-data` restored **byte-identical** (sha256 tree diff +
+  git status clean).
+- `07`: `--clean-dist`, `--clean-dist --rebuild-demo` (U100-DEMO dist), no-device guidance
+  (exit 1, manifest-only summary `unitCode/sheets`); final demo `dist/` restored via plain
+  `npm run build` (16 precache entries). Wizard tested via piped input (options 2, 3, 5,
+  quoted/padded paths, `&` in filenames).
 
 ## What Works (verified in Phase 1C)
 
@@ -72,7 +113,19 @@ green — see `phase-1a.md` / `phase-1b.md`.
    `section`** — modelled optional and absent-safe (local tags set `source-unverified`).
 5. **`scripts/demo.py`** still hardcodes `Path.home() / "Desktop/Ops-companion/public/unit-data"`.
 6. **No automated test runner** — verification is build + URL gate + storage grep + SW audit +
-   the throw-away `/tmp/ops-harness` headless-Firefox runner (not committed).
+   the throw-away `/tmp/ops-harness` headless-Firefox runner (not committed). The real-pack
+   toolchain is checked by `04-validate-pack.py` plus the `/tmp/ops-pack-test` procedure
+   logged above.
+10. **Real-pack `src/` audit (read-only, nothing changed):** `SheetType` is only `pid | plot`
+    (`src/types/unitData.ts:12`, `src/lib/sheets.ts:8-10`, `src/App.tsx:103-112`) so any other
+    `sheet.type` is invisible in the app; the Sheet Picker groups by optional `section` else
+    type (`src/lib/sheets.ts:37-51`), so a 60-sheet pack without `section` is one filterable
+    group; `downloadSheets` is sequential with no sheet cap (`src/lib/offlineSheets.ts:36-51`)
+    — only the old `drawings-v1 maxEntries: 32` evicted sheets (now 100).
+11. **Excel read paths** (`openpyxl`/`pyxlsb`) were not installed in this environment, so the
+    `.xlsx`/`.xlsb` branches were only checked for their graceful install-guidance errors; the
+    CSV path (and the conversion logic) is fully exercised. Run `scripts/01-setup-env.sh` once
+    to install `openpyxl` for real `.xlsx` input.
 7. Pins behind the docked card need the card closed or the sheet panned; only the selected pin
    is auto-panned clear.
 8. Pins are not keyboard-focusable (map-level hit test); search + ASSETS are the accessible routes.
